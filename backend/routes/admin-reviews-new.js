@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const Comment = require('../models/Comment');
+const { refreshTourRating } = require('../services/reviewService');
 
 // GET /api/admin/reviews - Get all reviews with efficient search + pagination
 router.get('/', async (req, res) => {
@@ -184,6 +185,7 @@ router.get('/stats', async (req, res) => {
     
     // Calculate average rating
     const ratingAgg = await Comment.aggregate([
+      { $match: { 'moderation.status': 'approved' } },
       { $group: { _id: null, avgRating: { $avg: '$content.rating' } } }
     ]);
     const avgRating = ratingAgg[0]?.avgRating || 0;
@@ -243,6 +245,7 @@ router.put('/:id/status', async (req, res) => {
       });
     }
 
+    await refreshTourRating(review.tourId);
     console.log(`✅ Updated review ${req.params.id} status to ${status}`);
 
     res.json({
@@ -273,6 +276,7 @@ router.delete('/:id', async (req, res) => {
       });
     }
 
+    await refreshTourRating(review.tourId);
     console.log(`✅ Deleted review ${req.params.id}`);
 
     res.json({

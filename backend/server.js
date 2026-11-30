@@ -228,16 +228,16 @@ app.get('/api/tours/:id/gallery', async (req, res) => {
     let tour = null;
     
     // Try string id first
-    tour = await Tour.findOne({ id: id });
+    tour = await Tour.findOne({ id: id, status: 'active' });
     
     // Try number id
     if (!tour && !isNaN(id)) {
-      tour = await Tour.findOne({ id: parseInt(id) });
+      tour = await Tour.findOne({ id: parseInt(id), status: 'active' });
     }
     
     // Try ObjectId
     if (!tour && id.match(/^[0-9a-fA-F]{24}$/)) {
-      tour = await Tour.findById(id);
+      tour = await Tour.findOne({ _id: id, status: 'active' });
     }
     
     if (!tour) {
@@ -557,6 +557,7 @@ app.get('/api/search/smart', async (req, res) => {
     }
     
     let tours = await Tour.find({
+      status: 'active',
       $or: [
         { name: { $regex: q, $options: 'i' } },
         { country: { $regex: q, $options: 'i' } },

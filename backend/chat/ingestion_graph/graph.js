@@ -110,7 +110,7 @@ function policyDocs() {
 // ---------------------------------------------------------------- cac buoc (node)
 
 async function loadDocuments(state) {
-  const filter = state.tourId ? { _id: state.tourId } : { status: { $ne: 'inactive' } };
+  const filter = state.tourId ? { _id: state.tourId } : { status: 'active' };
   const tours = await Tour.find(filter).lean();
   const pois = await Poi.find({ tourId: { $in: tours.map(t => t._id) } }).sort({ 'popularity.rank': 1 }).lean();
   const poisByTour = {};

@@ -22,6 +22,7 @@ const ChatConversation = require('../models/ChatConversation');
 const ChatChunk = require('../models/ChatChunk');
 const { optionalAuth, requireAuth } = require('../middleware/auth');
 const memory = require('../chat/shared/memory');
+const { sanitizePage } = require('../chat/shared/page');
 const config = require('../chat/shared/configuration');
 
 const router = express.Router();
@@ -107,7 +108,8 @@ router.post('/message', optionalAuth, limiter, async (req, res) => {
     const snapshot = await graph.getState(threadConfig);
     const seed = snapshot.values?.messages?.length ? [] : history;
     const stream = await graph.stream(
-      { messages: [...seed, new HumanMessage(message)], userId, ...TURN_RESET },
+      // page: trang khach dang xem, tu trinh duyet -> chi giu dung dinh dang (sanitizePage)
+      { messages: [...seed, new HumanMessage(message)], userId, page: sanitizePage(req.body?.page), ...TURN_RESET },
       { ...threadConfig, streamMode: ['messages', 'updates'], recursionLimit: 30, signal }
     );
     for await (const [mode, chunk] of stream) {

@@ -59,7 +59,7 @@ export const exportDashboardToExcel = (data, filename = 'dashboard-report.xlsx')
         [`All Tours Performance Report (${data.topTours.length} tours)`],
         ['Generated on:', new Date().toLocaleString()],
         [],
-        ['#', 'Tour Name', 'Country', 'City', 'Price', 'Total Bookings', 'Total Revenue']
+        ['#', 'Tour Name', 'Country', 'City', 'Price (adult)', 'Total Bookings', 'Total Revenue']
       ];
       
       // Export ALL tours, not just top 5

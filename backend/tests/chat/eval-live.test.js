@@ -55,7 +55,16 @@ const CASES = [
   { q: 'where i can read more about maldives in blog', tools: ['search_blog'], cards: (cs) => cs.some(c => c.type === 'link' && /blog-detail\.html\?id=/.test(c.link) && /Maldives/.test(c.title)) },
   { q: 'is there a blog post about Tokyo?', tools: ['search_blog'], expect: (a) => /no (blog )?(article|post)|(isn't|is not|aren't|are not) (a |any )?(blog )?(article|post)|don't have|do not have|haven't/i.test(a) },
   { q: 'tell me about contact', tools: ['site_help'], expect: (a) => /\+84 123 456 789|eee@phenikaa-uni\.edu\.vn/.test(a) },
-  { q: 'Làm sao để thanh toán đơn đặt tour?', tools: ['site_help'], vi: true }
+  { q: 'Làm sao để thanh toán đơn đặt tour?', tools: ['site_help'], vi: true },
+  // Ngu canh trang: dang o trang chi tiet tour Paris, khong nhac ten tour trong cau hoi
+  { q: 'which hotel should I choose?', page: { page: 'detail.html', tourName: 'Paris', adults: 2, children: 1 },
+    tools: ['get_hotel_options'], cards: (cs) => cs.some(c => /Champs|Montmartre|Romance/.test(c.title)) },
+  { q: 'which guide is best for this tour?', page: { page: 'detail.html', tourName: 'Paris' },
+    tools: ['get_guide_options'], expect: (a) => !/which tour/i.test(a) },
+  { q: 'Nên chọn khách sạn nào cho tour này? Nhà mình có 2 người lớn và 1 bé', page: { page: 'detail.html', tourName: 'Kyoto' },
+    tools: ['get_hotel_options'], vi: true },
+  { q: 'what is this tour about?', page: { page: 'detail.html', tourName: 'Lauterbrunnen' },
+    toolsAny: ['get_tour', 'search_knowledge'], expect: (a) => /Lauterbrunnen/.test(a) }
 ];
 
 (async () => {
@@ -70,7 +79,14 @@ const CASES = [
 
   for (const c of cases) {
     const t0 = Date.now();
-    const state = await graph.invoke({ messages: [new HumanMessage(c.q)], userId: null }, { recursionLimit: 30 });
+    // c.page: khach dang o trang nao (tourName -> tourId that, nhu khung chat gui len)
+    let page = null;
+    if (c.page) {
+      const { tourName, ...rest } = c.page;
+      const t = tourName ? await require('../../models/Tour').findOne({ name: tourName }, { _id: 1 }).lean() : null;
+      page = { ...rest, ...(t ? { tourId: String(t._id) } : {}) };
+    }
+    const state = await graph.invoke({ messages: [new HumanMessage(c.q)], userId: null, page }, { recursionLimit: 30 });
     const called = state.messages.flatMap(m => (m.tool_calls || []).map(t => t.name));
     const answer = textOf(state.messages[state.messages.length - 1]);
     const problems = [];

@@ -6,9 +6,11 @@ const Tour = require('../models/Tour');
 const User = require('../models/User');
 const Booking = require('../models/Booking');
 
-const { recordSpend } = require('../services/vipService');
 const { buildSeasonFactors, calendarMonth, calendarDay, round10 } = require('../services/seasonalPricing');
 const { cancelAndRefund } = require('../services/refundService');
+const { setPaymentStatus } = require('../services/adminPaymentService');
+const { syncHotelTiers } = require('../services/hotelTierService');
+const { guideCostOf, tourCostOf, pageByTrip, tripSummary } = require('../services/adminBookingList');
 const Hotel = require('../models/Hotel');
 const Feedback = require('../models/Feedback');
 const Blog = require('../models/Blog');
@@ -35,7 +37,7 @@ router.get('/analytics/overview', isAdmin, async (req, res) => {
       {
         $match: {
           paymentStatus: 'paid',
-          createdAt: { $gte: thirtyDaysAgo }
+          bookingDate: { $gte: thirtyDaysAgo }
         }
       },
       {
@@ -50,7 +52,7 @@ router.get('/analytics/overview', isAdmin, async (req, res) => {
       {
         $match: {
           paymentStatus: 'paid',
-          createdAt: { $gte: sixtyDaysAgo, $lt: thirtyDaysAgo }
+          bookingDate: { $gte: sixtyDaysAgo, $lt: thirtyDaysAgo }
         }
       },
       {
@@ -102,6 +104,7 @@ router.get('/analytics/overview', isAdmin, async (req, res) => {
 
     // Get top tours by bookings
     const topTours = await Booking.aggregate([
+      { $match: { paymentStatus: 'paid' } },
       {
         $group: {
           _id: '$tourId',
@@ -203,20 +206,20 @@ router.get('/export/full-data', isAdmin, async (req, res) => {
   try {
     // Get ALL bookings with user and tour details
     const allBookings = await Booking.find()
-      .populate('userId', 'fullName email phoneNumber')
-      .populate('tourId', 'name price')
+      .populate('userId', 'fullName email phone')
+      .populate('tourId', 'name')
       .sort({ createdAt: -1 })
       .lean();
 
     // Format bookings for export
     const formattedBookings = allBookings.map(booking => ({
       _id: booking._id,
-      customerName: booking.userId?.fullName || booking.fullName || 'N/A',
-      email: booking.userId?.email || booking.email || 'N/A',
-      phone: booking.userId?.phoneNumber || booking.phoneNumber || 'N/A',
+      customerName: booking.customerInfo?.fullName || booking.userId?.fullName || 'N/A',
+      email: booking.customerInfo?.email || booking.userId?.email || 'N/A',
+      phone: booking.customerInfo?.phone || booking.userId?.phone || 'N/A',
       tourName: booking.tourId?.name || booking.tourName || 'N/A',
-      tourDate: booking.tourDate,
-      numberOfGuests: booking.numberOfGuests || 0,
+      tourDate: booking.departureDate,
+      numberOfGuests: (booking.adults || 0) + (booking.children || 0) + (booking.infants || 0),
       totalPrice: booking.totalAmount || 0,
       paymentStatus: booking.paymentStatus || 'pending',
       bookingStatus: booking.status || 'pending',
@@ -228,7 +231,7 @@ router.get('/export/full-data', isAdmin, async (req, res) => {
     const allTours = await Tour.find().lean();
     const toursWithStats = await Promise.all(
       allTours.map(async (tour) => {
-        const bookingCount = await Booking.countDocuments({ tourId: tour._id });
+        const bookingCount = await Booking.countDocuments({ tourId: tour._id, status: { $ne: 'cancelled' } });
         const paidBookings = await Booking.find({ 
           tourId: tour._id, 
           paymentStatus: 'paid' 
@@ -239,8 +242,8 @@ router.get('/export/full-data', isAdmin, async (req, res) => {
           _id: tour._id,
           name: tour.name,
           country: tour.country,
-          city: tour.city,
-          price: tour.price,
+          city: tour.name,
+          price: tour.pricing?.adult || tour.estimatedCost,
           duration: tour.duration,
           maxGroupSize: tour.maxGroupSize,
           rating: tour.rating,
@@ -258,14 +261,14 @@ router.get('/export/full-data', isAdmin, async (req, res) => {
       {
         $match: {
           paymentStatus: 'paid',
-          createdAt: { $gte: twelveMonthsAgo }
+          bookingDate: { $gte: twelveMonthsAgo }
         }
       },
       {
         $group: {
           _id: {
-            year: { $year: '$createdAt' },
-            month: { $month: '$createdAt' }
+            year: { $year: '$bookingDate' },
+            month: { $month: '$bookingDate' }
           },
           revenue: { $sum: '$totalAmount' },
           bookings: { $sum: 1 }
@@ -373,7 +376,7 @@ router.get('/tours', isAdmin, async (req, res) => {
       // Calculate revenue for all tours
       const toursWithRevenue = await Promise.all(
         allTours.map(async (tour) => {
-          const bookingCount = await Booking.countDocuments({ tourId: tour._id });
+          const bookingCount = await Booking.countDocuments({ tourId: tour._id, status: { $ne: 'cancelled' } });
           const paidBookings = await Booking.find({ 
             tourId: tour._id, 
             paymentStatus: 'paid' 
@@ -402,7 +405,7 @@ router.get('/tours', isAdmin, async (req, res) => {
       // Get booking count for each tour
       tours = await Promise.all(
         tourList.map(async (tour) => {
-          const bookingCount = await Booking.countDocuments({ tourId: tour._id });
+          const bookingCount = await Booking.countDocuments({ tourId: tour._id, status: { $ne: 'cancelled' } });
           const paidBookings = await Booking.find({ 
             tourId: tour._id, 
             paymentStatus: 'paid' 
@@ -447,6 +450,11 @@ router.get('/tours', isAdmin, async (req, res) => {
 // so ngay moi ma web van thu gia / xep lich cu.
 
 const DEPARTURE_DAY_MS = 864e5;
+
+async function hotelTiersFor(selected, oldTiers, days) {
+  const hotels = await Hotel.find({ _id: { $in: selected.map(h => h._id || h) } }, { name: 1, details: 1 }).lean();
+  return syncHotelTiers(oldTiers, hotels, days);
+}
 
 /** Ngay ket thuc + gia theo mua cua mot chuyen. */
 function departureFields(tour, startDate) {
@@ -502,6 +510,7 @@ router.post('/tours', isAdmin, async (req, res) => {
     }
     body.durationDays = days;
     body.duration = `${days} days`;
+    if (body.selectedHotels) body.hotelTiers = await hotelTiersFor(body.selectedHotels, [], days);
     const tour = new Tour(body);
     await tour.save();
     reindexTourForChat(tour._id);
@@ -560,6 +569,12 @@ router.put('/tours/:id', isAdmin, async (req, res) => {
       || JSON.stringify(next.bestTimeToVisit || []) !== JSON.stringify(current.bestTimeToVisit || []);
     if (days !== current.durationDays || pricingChanged) {
       body.availability = (current.availability || []).map(a => ({ ...a, ...departureFields(next, a.startDate) }));
+    }
+
+    // Doi khach san cua tour -> dong bo bang phu phi ma web dung de tinh tien
+    const ids = (list) => (list || []).map(h => String(h._id || h)).sort().join();
+    if (body.selectedHotels && ids(body.selectedHotels) !== ids(current.selectedHotels)) {
+      body.hotelTiers = await hotelTiersFor(body.selectedHotels, current.hotelTiers, days);
     }
 
     const tour = await Tour.findByIdAndUpdate(
@@ -1028,21 +1043,26 @@ router.get('/bookings', isAdmin, async (req, res) => {
       query.paymentStatus = paymentStatus;
     }
 
-    // Count total documents
     const total = await Booking.countDocuments(query);
-    
-    // Sort configuration
-    const sortConfig = {};
-    sortConfig[sortBy] = sortOrder === 'desc' ? -1 : 1;
-    
-    // Fetch bookings with pagination
-    const bookings = await Booking.find(query)
-      .populate('userId', 'fullName email phoneNumber')
-      .populate('tourId', 'name price country city duration')
-      .sort(sortConfig)
-      .limit(parseInt(limit))
-      .skip((parseInt(page) - 1) * parseInt(limit))
+
+    // shortcut: sap xep + gom chuyen trong bo nho (chi id), doi sang aggregation khi > ~10k booking
+    const pageNum = Math.max(1, parseInt(page) || 1);
+    const pageSize = Math.max(1, parseInt(limit) || 20);
+    const keys = await Booking.find(query, { tripId: 1, tripOrder: 1 })
+      .sort({ [sortBy]: sortOrder === 'desc' ? -1 : 1, _id: 1 }).lean();
+    const { rows, totalPages } = pageByTrip(keys, pageNum, pageSize);
+
+    const found = await Booking.find({ _id: { $in: rows.map(r => r._id) } })
+      .populate('userId', 'fullName email phone')
+      .populate('tourId', 'name country duration')
       .lean();
+    const byId = new Map(found.map(b => [String(b._id), b]));
+    const bookings = rows.map(r => byId.get(String(r._id))).filter(Boolean);
+
+    // Tom tat chuyen tinh tren MOI tour cua chuyen, ke ca tour bi bo loc an
+    const tripIds = [...new Set(bookings.map(b => b.tripId).filter(Boolean))];
+    const tripBookings = tripIds.length ? await Booking.find({ tripId: { $in: tripIds } }).lean() : [];
+    const trips = Object.fromEntries(tripIds.map(id => [id, tripSummary(tripBookings.filter(b => b.tripId === id))]));
 
     // Format response
     const formattedBookings = bookings.map(booking => ({
@@ -1050,9 +1070,9 @@ router.get('/bookings', isAdmin, async (req, res) => {
       bookingId: 'BOOK' + booking._id.toString().slice(-8).toUpperCase(),
       customerName: booking.customerInfo?.fullName || booking.userId?.fullName || 'N/A',
       customerEmail: booking.customerInfo?.email || booking.userId?.email || 'N/A',
-      customerPhone: booking.customerInfo?.phone || booking.userId?.phoneNumber || 'N/A',
+      customerPhone: booking.customerInfo?.phone || booking.userId?.phone || 'N/A',
       tourName: booking.tourName || booking.tourId?.name || 'N/A',
-      tourLocation: booking.tourId ? `${booking.tourId.city}, ${booking.tourId.country}` : 'N/A',
+      tourLocation: booking.tourId ? `${booking.tourId.name}, ${booking.tourId.country}` : 'N/A',
       departureDate: booking.departureDate,
       checkinDate: booking.checkinDate,
       checkoutDate: booking.checkoutDate,
@@ -1068,6 +1088,7 @@ router.get('/bookings', isAdmin, async (req, res) => {
       // Chuyen ghep SmartTour: cac booking cung tripId
       tripId: booking.tripId || null,
       tripOrder: booking.tripOrder || null,
+      trip: trips[booking.tripId] || null,
       bookingDate: booking.createdAt,
       updatedAt: booking.updatedAt
     }));
@@ -1077,10 +1098,10 @@ router.get('/bookings', isAdmin, async (req, res) => {
       data: {
         bookings: formattedBookings,
         pagination: {
-          page: parseInt(page),
-          limit: parseInt(limit),
+          page: pageNum,
+          limit: pageSize,
           total,
-          totalPages: Math.ceil(total / parseInt(limit))
+          totalPages
         }
       }
     });
@@ -1127,9 +1148,9 @@ router.get('/bookings/stats', isAdmin, async (req, res) => {
 router.get('/bookings/:id', isAdmin, async (req, res) => {
   try {
     const booking = await Booking.findById(req.params.id)
-      .populate('userId', 'fullName email phoneNumber avatar')
+      .populate('userId', 'fullName email phone avatar')
       .populate('tourId')
-      .populate('hotelId', 'name address rating')
+      .populate('hotelId', 'name location details.rating')
       .populate('selectedGuide', 'name email avatar rating experience')
       .lean();
 
@@ -1150,7 +1171,7 @@ router.get('/bookings/:id', isAdmin, async (req, res) => {
         id: booking.userId?._id,
         name: booking.customerInfo?.fullName || booking.userId?.fullName || 'N/A',
         email: booking.customerInfo?.email || booking.userId?.email || 'N/A',
-        phone: booking.customerInfo?.phone || booking.userId?.phoneNumber || 'N/A',
+        phone: booking.customerInfo?.phone || booking.userId?.phone || 'N/A',
         title: booking.customerInfo?.title || 'Mr',
         specialRequests: booking.customerInfo?.specialRequests || '',
         avatar: booking.userId?.avatar
@@ -1160,18 +1181,18 @@ router.get('/bookings/:id', isAdmin, async (req, res) => {
       tour: {
         id: booking.tourId?._id,
         name: booking.tourName || booking.tourId?.name || 'N/A',
-        price: booking.tourId?.price,
+        price: booking.tourId?.pricing?.adult,
         duration: booking.tourId?.duration,
-        location: booking.tourId ? `${booking.tourId.city}, ${booking.tourId.country}` : 'N/A',
-        image: booking.tourId?.image
+        location: booking.tourId ? `${booking.tourId.name}, ${booking.tourId.country}` : 'N/A',
+        image: booking.tourId?.img
       },
       
       // Hotel Info
       hotel: booking.hotelId ? {
         id: booking.hotelId._id,
         name: booking.hotelName || booking.hotelId.name,
-        address: booking.hotelId.address,
-        rating: booking.hotelId.rating
+        address: booking.hotelId.location?.address,
+        rating: booking.hotelId.details?.rating
       } : null,
       
       // Tour Guide Info
@@ -1212,16 +1233,19 @@ router.get('/bookings/:id', isAdmin, async (req, res) => {
       
       // Pricing
       pricing: {
-        tourBaseCost: booking.tourBaseCost,
+        tourBaseCost: tourCostOf(booking),
         accommodationCost: booking.accommodationCost,
         servicesCost: booking.servicesCost,
+        guideCost: guideCostOf(booking),
         // Chuyen ghep SmartTour: chang noi TOI tour nay da cong vao totalAmount
         connectionCost: booking.tripConnection?.mode
           ? (booking.tripConnection.transportCost || 0) + (booking.tripConnection.nightsCost || 0) : 0,
         vipDiscount: booking.vipDiscount?.discountAmount || 0,
         totalAmount: booking.totalAmount,
         paidAmount: booking.paymentDetails?.paidAmount || 0,
-        remainingAmount: booking.totalAmount - (booking.paymentDetails?.paidAmount || 0)
+        // Don da huy / da hoan khong con no
+        remainingAmount: booking.status === 'cancelled' || booking.paymentStatus === 'refunded'
+          ? 0 : booking.totalAmount - (booking.paymentDetails?.paidAmount || 0)
       },
       
       // Status
@@ -1244,6 +1268,7 @@ router.get('/bookings/:id', isAdmin, async (req, res) => {
       trip: booking.tripId ? {
         tripId: booking.tripId,
         order: booking.tripOrder,
+        ...tripSummary(await Booking.find({ tripId: booking.tripId }).lean()),
         connection: booking.tripConnection?.mode ? booking.tripConnection : null
       } : null,
 
@@ -1383,55 +1408,30 @@ router.put('/bookings/:id/status', isAdmin, async (req, res) => {
 router.put('/bookings/:id/payment', isAdmin, async (req, res) => {
   try {
     const { id } = req.params;
-    const { paymentStatus, paidAmount, paymentReference, paymentNote } = req.body;
-    
+    const { paymentStatus } = req.body;
+
     if (!['unpaid', 'partial', 'paid', 'refunded'].includes(paymentStatus)) {
       return res.status(400).json({
         success: false,
         error: 'Invalid payment status'
       });
     }
-    
-    const booking = await Booking.findById(id);
-    
+
+    const booking = await setPaymentStatus(id, req.body);
     if (!booking) {
       return res.status(404).json({
         success: false,
         error: 'Booking not found'
       });
     }
-    
-    const previousPaymentStatus = booking.paymentStatus;
-    
-    // Update payment info
-    booking.paymentStatus = paymentStatus;
-    
-    if (paidAmount !== undefined) {
-      booking.paymentDetails.paidAmount = paidAmount;
-      booking.paymentDetails.paidAt = new Date();
-    }
-    
-    if (paymentReference) {
-      booking.paymentDetails.paymentReference = paymentReference;
-    }
-    
-    if (paymentNote) {
-      booking.paymentDetails.paymentNote = paymentNote;
-    }
-    
-    await booking.save();
-    
-    // Update user's totalSpent and VIP level if payment is now paid
-    if (paymentStatus === 'paid' && previousPaymentStatus !== 'paid') {
-      await recordSpend(booking.userId, booking.totalAmount, 1);
-    }
-    
+
     res.json({
       success: true,
       data: booking,
       message: 'Payment updated successfully'
     });
   } catch (error) {
+    if (error.status) return res.status(error.status).json({ success: false, error: error.message });
     console.error('Error updating payment:', error);
     res.status(500).json({ 
       success: false, 

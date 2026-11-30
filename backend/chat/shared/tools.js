@@ -12,14 +12,16 @@ const { z } = require('zod');
 const Tour = require('../../models/Tour');
 const Booking = require('../../models/Booking');
 const Blog = require('../../models/Blog');
+const Hotel = require('../../models/Hotel');
 const { SITE_GUIDE } = require('../../config/site-guide');
+const { getSuggestedGuides } = require('../../services/matchingService');
 const { calculateBookingPrice, ageBand } = require('../../services/pricingService');
 const { calendarDay, priceForDeparture } = require('../../services/seasonalPricing');
 const { planTrip } = require('../../services/smartTourService');
 const { refundRate, REFUND_STEPS } = require('../../services/refundService');
 const { searchKnowledge } = require('./retrieval');
 
-const LIVE = { status: { $ne: 'inactive' } };
+const LIVE = { status: 'active' };
 const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const tourLink = (id, day) => `detail.html?id=${id}${day ? `&departure=${day}` : ''}`;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -345,6 +347,89 @@ const search_knowledge = {
   }
 };
 
+const get_hotel_options = {
+  name: 'get_hotel_options',
+  description: 'Hotel choices of one tour (standard hotel is included in the price; higher tiers cost extra for the whole trip). '
+    + 'Returns stars, rating, distance to centre, amenities and the extra cost for the group. Use for "which hotel should I choose".',
+  schema: z.object({
+    tour: z.string().describe('Tour name or tourId (the tour on the current page if they say "this tour")'),
+    adults: z.number().optional(),
+    children: z.number().optional()
+  }),
+  async run({ tour, adults = 2, children = 0 }) {
+    const t = await findTour(tour);
+    if (!t) return notFound(tour);
+    const tiers = [...(t.hotelTiers || [])].sort((a, b) => (a.surcharge || 0) - (b.surcharge || 0));
+    if (!tiers.length) return { tour: t.name, note: 'This tour has a single standard hotel included in the price.' };
+    const hotels = await Hotel.find({ _id: { $in: tiers.map(h => h.hotelId) } }).lean();
+    // Cung quy tac voi pricingService: phu phi x so phong (2 khach tra tien / phong)
+    const rooms = Math.max(1, Math.ceil((adults + children) / 2));
+    const options = tiers.map((tier, i) => {
+      const h = hotels.find(x => String(x._id) === String(tier.hotelId)) || {};
+      return {
+        name: h.name || tier.hotelName, stars: h.details?.starRating || tier.level,
+        rating: h.reviewsSummary?.averageRating || h.details?.rating || null,
+        kmToCentre: h.location?.distanceToCenter ?? null,
+        amenities: (h.details?.amenities || []).slice(0, 6),
+        includedInPrice: i === 0 && !tier.surcharge,
+        extraPerRoom: tier.surcharge || 0, extraForGroup: (tier.surcharge || 0) * rooms,
+        img: h.details?.mainImage
+      };
+    });
+    return {
+      tour: t.name, tourId: String(t._id), rooms, options,
+      note: 'Extra cost is for the whole trip and is added at booking. The hotel is chosen on the tour page.',
+      cards: options.map(o => ({
+        type: 'link', title: `${o.name} · ${o.stars}★`, img: o.img, link: tourLink(t._id), cta: 'Choose on tour page',
+        text: `${o.includedInPrice ? 'Included in tour price' : `+$${o.extraForGroup.toLocaleString('en-US')} for your group`}`
+          + `${o.rating ? ` · rated ${o.rating}` : ''}${o.kmToCentre != null ? ` · ${o.kmToCentre} km to centre` : ''}`
+      }))
+    };
+  }
+};
+
+const get_guide_options = {
+  name: 'get_guide_options',
+  description: 'Ranks the guides that can be chosen for one tour (the guides assigned to that tour, as on the tour page) '
+    + 'by coverage of the country, specialties vs tour themes, languages and rating; only guides free on the departure date if given. '
+    + 'Returns match score, reasons, price per day and cost for the trip.',
+  schema: z.object({
+    tour: z.string().describe('Tour name or tourId (the tour on the current page if they say "this tour")'),
+    departureDate: z.string().optional().describe('YYYY-MM-DD, to exclude guides busy that day'),
+    language: z.string().optional().describe('Language the customer wants the guide to speak, e.g. "Vietnamese", "English"')
+  }),
+  async run({ tour, departureDate, language }) {
+    const t = await findTour(tour);
+    if (!t) return notFound(tour);
+    // Chi nhung HDV gan voi tour (trang tour chi cho chon trong danh sach nay)
+    if (!(t.assignedGuide || []).length) {
+      return { tour: t.name, assignedGuides: 0, note: 'This tour has no guide to choose from; the tour team guide leads it at no extra cost.' };
+    }
+    const { items } = await getSuggestedGuides(t._id, { limit: 3, departureDate, preferredLanguage: language, onlyAssigned: true });
+    if (!items.length) {
+      return { tour: t.name, assignedGuides: t.assignedGuide.length, note: 'None of this tour\'s guides is free on that date; the tour team guide leads it.' };
+    }
+    const days = t.durationDays || 1;
+    const guides = items.map(g => ({
+      name: g.name, matchScore: g.matchScore, rating: g.rating ? Math.round(g.rating * 10) / 10 : null, reviews: g.totalReviews,
+      leadsThisDeparture: !!g.leadsThisDeparture, // HDV duoc phan cong dan chinh chuyen nay
+      experience: g.experience, languages: (g.languageSkills || []).map(l => `${l.language} (${l.level})`),
+      specialties: g.specialtyThemes, reasons: g.reasons,
+      // Cung quy tac voi pricingService: gia/ngay x so ngay tour
+      pricePerDay: g.pricing?.perDay || 0, costForTrip: (g.pricing?.perDay || 0) * days
+    }));
+    return {
+      tour: t.name, tourId: String(t._id), days, guides,
+      note: 'Choosing a guide is optional and its cost is added at booking; the guide is chosen on the tour page.',
+      cards: items.map((g, i) => ({
+        type: 'link', title: `${g.name} · match ${g.matchScore}`, img: g.avatar, link: tourLink(t._id), cta: 'Choose on tour page',
+        text: `${g.leadsThisDeparture ? 'Leads this departure · ' : ''}${g.rating ? `★${Number(g.rating).toFixed(1)} · ` : ''}${guides[i].pricePerDay ? `$${guides[i].pricePerDay}/day` : 'no extra fee'}`
+          + `${g.reasons?.length ? ` · ${g.reasons[0]}` : ''}`
+      }))
+    };
+  }
+};
+
 const site_help = {
   name: 'site_help',
   description: 'How to use the CMP Travel website: wallet top-up, paying, booking, cancelling, Smart Tour, '
@@ -399,6 +484,7 @@ const search_blog = {
   }
 };
 
-const TOOLS = [search_tours, get_tour, get_departures, quote_price, plan_trip, refund_policy, my_bookings, search_knowledge, site_help, search_blog];
+const TOOLS = [search_tours, get_tour, get_departures, quote_price, plan_trip, refund_policy, my_bookings, search_knowledge, site_help, search_blog,
+  get_hotel_options, get_guide_options];
 
 module.exports = { TOOLS, partyFrom, findTour };

@@ -227,7 +227,7 @@ class CMPTravelChatbot {
             const res = await fetch(`${CHAT_API}/message`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', ...this.authHeaders() },
-                body: JSON.stringify({ message, sessionId: this.sessionId })
+                body: JSON.stringify({ message, sessionId: this.sessionId, page: this.pageContext() })
             });
             if (!res.ok || !res.body) {
                 const err = await res.json().catch(() => ({}));
@@ -275,6 +275,22 @@ class CMPTravelChatbot {
             document.getElementById('chatbot-send').disabled = !input.value.trim();
             this.scrollToBottom();
         }
+    }
+
+    /**
+     * Trang khach dang xem -> chatbot hieu "tour nay", "nen chon khach san nao".
+     * Trang chi tiet tour: kem chuyen khoi hanh + so khach dang chon. Server kiem tra lai.
+     */
+    pageContext() {
+        const q = new URLSearchParams(window.location.search);
+        const qty = (i) => parseInt(document.querySelectorAll('.traveler-item .quantity')[i]?.textContent, 10);
+        return {
+            page: window.location.pathname.split('/').pop() || 'index.html',
+            tourId: q.get('id') && /detail\.html$/.test(window.location.pathname) ? q.get('id') : undefined,
+            departure: document.getElementById('checkinDate')?.value || q.get('departure') || undefined,
+            adults: qty(0) || undefined,
+            children: Number.isInteger(qty(1)) ? qty(1) : undefined
+        };
     }
 
     /** @returns {HTMLElement} the message row */

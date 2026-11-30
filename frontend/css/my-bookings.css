@@ -167,6 +167,36 @@ body {
   gap: 1.5rem;
 }
 
+.trip-group {
+  grid-column: 1 / -1;
+  border: 2px solid #ff6600;
+  border-radius: 18px;
+  padding: 1rem;
+  background: #fff7f0;
+}
+
+.trip-group-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.trip-group-header h3 {
+  margin: 0 0 0.25rem;
+}
+
+.trip-group-header p {
+  margin: 0;
+}
+
+.trip-group-tours {
+  display: grid;
+  gap: 1rem;
+}
+
 .booking-card {
   background: white;
   border-radius: 15px;

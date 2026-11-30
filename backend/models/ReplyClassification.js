@@ -253,13 +253,23 @@ replyClassificationSchema.statics.getPendingReviews = function(limit = 50) {
     .limit(limit);
 };
 
+// Quyet dinh cua admin phai ghi sang reply that, vi web doc tu Comment.replies
+replyClassificationSchema.methods.saveDecision = async function() {
+    await this.save();
+    await mongoose.model('Comment').updateOne(
+        { 'replies._id': this.replyId },
+        { $set: { 'replies.$.moderation.status': this.moderation.status, 'replies.$.moderation.processed': true } }
+    );
+    return this;
+};
+
 // Instance methods
 replyClassificationSchema.methods.approve = function(adminId, notes = '') {
     this.moderation.status = 'approved';
     this.moderation.reviewedBy = adminId;
     this.moderation.reviewedAt = new Date();
     this.moderation.adminNotes = notes;
-    return this.save();
+    return this.saveDecision();
 };
 
 replyClassificationSchema.methods.reject = function(adminId, notes = '') {
@@ -267,7 +277,7 @@ replyClassificationSchema.methods.reject = function(adminId, notes = '') {
     this.moderation.reviewedBy = adminId;
     this.moderation.reviewedAt = new Date();
     this.moderation.adminNotes = notes;
-    return this.save();
+    return this.saveDecision();
 };
 
 replyClassificationSchema.methods.addFlag = function(type, confidence = 1, flaggedBy = 'ai') {
@@ -297,6 +307,9 @@ replyClassificationSchema.pre('save', function(next) {
         this.priority = 'high';
     }
     
+    // Admin da quyet dinh thi may khong ghi de
+    if (this.moderation.reviewedAt) return next();
+
     // Auto-moderate obvious spam
     if (this.classification.isSpam && 
         this.classification.confidence > 0.9 && 

@@ -94,4 +94,4 @@ async function cancelAndRefund(bookingId, { byAdmin = false, reason } = {}) {
   return { booking, refundAmount, refundRate: rate };
 }
 
-module.exports = { cancelAndRefund, refundRate, REFUND_STEPS };
+module.exports = { cancelAndRefund, paidByWallet, refundRate, REFUND_STEPS };

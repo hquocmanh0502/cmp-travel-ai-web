@@ -105,7 +105,7 @@ async function agent(state) {
   const latest = customerMessages(state.messages).pop();
   const language = VI_CHARS.test(textOf(latest)) ? 'Vietnamese' : 'the same language as the customer\'s latest message';
   const ai = await model.invoke([
-    new SystemMessage(systemPrompt({ today: new Date().toISOString().slice(0, 10), signedIn: !!state.userId, language, memories: state.memories })),
+    new SystemMessage(systemPrompt({ today: new Date().toISOString().slice(0, 10), signedIn: !!state.userId, language, memories: state.memories, page: state.page, pageTour: state.pageTour })),
     ...recentTurns(state.messages)
   ]);
   return { messages: [ai] };
@@ -158,9 +158,20 @@ function verify(state) {
 const afterAgent = (state) => (state.messages[state.messages.length - 1].tool_calls?.length ? 'tools' : 'verify');
 const afterVerify = (state) => (state.verified?.retry ? 'agent' : END);
 
-/** So thich dai han cua khach da dang nhap -> prompt (loi bo nho -> [] trong memory.recall). */
-async function loadMemory(state) {
-  return { memories: await memory.recall(state.userId) };
+/**
+ * Ngu canh dau moi luot: so thich dai han (khach da dang nhap) + tour cua trang
+ * khach dang xem ("tour nay", "nen chon khach san nao"). Loi -> bo qua, khong
+ * lam hong cuoc chat.
+ */
+async function loadContext(state) {
+  const tourId = state.page?.tourId;
+  const pageTour = tourId
+    ? await require('../../models/Tour').findById(tourId, { name: 1, country: 1, durationDays: 1 }).lean().catch(() => null)
+    : null;
+  return {
+    memories: await memory.recall(state.userId),
+    pageTour: pageTour ? { id: String(pageTour._id), name: pageTour.name, country: pageTour.country, days: pageTour.durationDays } : null
+  };
 }
 
 /**
@@ -184,12 +195,12 @@ const AGENT_POLICY = {
 };
 
 const builder = new StateGraph(ChatState)
-  .addNode('loadMemory', loadMemory)
+  .addNode('loadContext', loadContext)
   .addNode('agent', agent, AGENT_POLICY)
   .addNode('tools', tools, { timeout: { runTimeout: config.toolsTimeoutMs } })
   .addNode('verify', verify)
-  .addEdge(START, 'loadMemory')
-  .addEdge('loadMemory', 'agent')
+  .addEdge(START, 'loadContext')
+  .addEdge('loadContext', 'agent')
   .addConditionalEdges('agent', afterAgent, ['tools', 'verify'])
   .addEdge('tools', 'agent')
   .addConditionalEdges('verify', afterVerify, ['agent', END]);

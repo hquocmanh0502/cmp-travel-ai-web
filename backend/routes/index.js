@@ -69,10 +69,18 @@ router.get('/social-proof/avatar/:userId', async (req, res) => {
   }
 });
 
+// Chi khach san / HDV dang hoat dong; khong lo thong tin rieng cua HDV ra ngoai
+const ACTIVE_HOTELS = { path: 'selectedHotels', match: { status: 'active' } };
+const ACTIVE_GUIDES = {
+  path: 'assignedGuide',
+  match: { status: 'active' },
+  select: '-email -phone -salary -emergencyContact -address -dateOfBirth'
+};
+
 // Tours Routes
 router.get('/tours', async (req, res) => {
   try {
-    const tours = await Tour.find().populate('selectedHotels').populate('assignedGuide');
+    const tours = await Tour.find({ status: 'active' }).populate(ACTIVE_HOTELS).populate(ACTIVE_GUIDES);
     res.json(tours);
   } catch (err) {
     res.status(500).json({ error: 'Error fetching tours' });
@@ -134,12 +142,12 @@ router.get('/tours/:id', async (req, res) => {
     // Try to find by MongoDB _id first (if it's a valid ObjectId)
     let tour = null;
     if (tourId.match(/^[0-9a-fA-F]{24}$/)) {
-      tour = await Tour.findById(tourId).populate('selectedHotels').populate('assignedGuide').populate('itinerary.accommodation', 'name location.city details.starRating details.priceRange');
+      tour = await Tour.findOne({ _id: tourId, status: 'active' }).populate(ACTIVE_HOTELS).populate(ACTIVE_GUIDES).populate('itinerary.accommodation', 'name location.city details.starRating details.priceRange');
     }
     
     // If not found, try to find by custom id field
     if (!tour) {
-      tour = await Tour.findOne({ id: tourId }).populate('selectedHotels').populate('assignedGuide').populate('itinerary.accommodation', 'name location.city details.starRating details.priceRange');
+      tour = await Tour.findOne({ id: tourId, status: 'active' }).populate(ACTIVE_HOTELS).populate(ACTIVE_GUIDES).populate('itinerary.accommodation', 'name location.city details.starRating details.priceRange');
     }
     
     if (!tour) {
@@ -190,7 +198,7 @@ router.get('/tours/:id/suggested-guides', async (req, res) => {
 // voi gia server tinh luc dat tour.
 router.get('/tours/:id/quote', async (req, res) => {
   try {
-    const tour = await Tour.findById(req.params.id).lean();
+    const tour = await Tour.findOne({ _id: req.params.id, status: 'active' }).lean();
     if (!tour) return res.status(404).json({ error: 'Tour not found' });
 
     const quote = calculateBookingPrice(tour, {

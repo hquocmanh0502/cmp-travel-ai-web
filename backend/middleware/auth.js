@@ -49,10 +49,9 @@ async function requireAuth(req, res, next) {
     });
   }
 
+  let payload;
   try {
-    const payload = jwt.verify(token, JWT_SECRET);
-    req.user = { id: payload.sub, role: payload.role || 'user' };
-    return next();
+    payload = jwt.verify(token, JWT_SECRET);
   } catch (err) {
     const expired = err.name === 'TokenExpiredError';
     return res.status(401).json({
@@ -60,6 +59,20 @@ async function requireAuth(req, res, next) {
       code: expired ? 'TOKEN_EXPIRED' : 'INVALID_TOKEN'
     });
   }
+
+  // Doc lai DB moi request: admin khoa tai khoan / ha quyen co hieu luc ngay,
+  // khong phai doi token 7 ngay het han.
+  try {
+    const user = await User.findById(payload.sub).select('role blocked');
+    if (!user || user.blocked) {
+      return res.status(403).json({ error: 'This account has been locked', code: 'ACCOUNT_UNAVAILABLE' });
+    }
+    req.user = { id: payload.sub, role: user.role || 'user' };
+  } catch (err) {
+    console.error('requireAuth error:', err);
+    return res.status(500).json({ error: 'Failed to verify access rights' });
+  }
+  return next();
 }
 
 /**
@@ -72,7 +85,8 @@ async function optionalAuth(req, res, next) {
 
   try {
     const payload = jwt.verify(token, JWT_SECRET);
-    req.user = { id: payload.sub, role: payload.role || 'user' };
+    const user = await User.findById(payload.sub).select('role blocked');
+    if (user && !user.blocked) req.user = { id: payload.sub, role: user.role || 'user' };
   } catch {
     // Token hỏng thì coi như khách vãng lai, không báo lỗi.
   }
@@ -84,23 +98,12 @@ async function optionalAuth(req, res, next) {
  * admin bị hạ quyền thì token cũ mất hiệu lực ngay lập tức.
  */
 async function requireAdmin(req, res, next) {
-  return requireAuth(req, res, async () => {
-    try {
-      const user = await User.findById(req.user.id).select('role blocked');
-
-      if (!user || user.blocked) {
-        return res.status(403).json({ error: 'This account is not available', code: 'ACCOUNT_UNAVAILABLE' });
-      }
-      if (user.role !== 'admin') {
-        return res.status(403).json({ error: 'Administrator access required', code: 'NOT_ADMIN' });
-      }
-
-      req.user.role = user.role;
-      return next();
-    } catch (err) {
-      console.error('requireAdmin error:', err);
-      return res.status(500).json({ error: 'Failed to verify access rights' });
+  return requireAuth(req, res, () => {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Administrator access required', code: 'NOT_ADMIN' });
     }
+    req.adminId = req.user.id;
+    return next();
   });
 }
 

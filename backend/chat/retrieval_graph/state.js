@@ -18,8 +18,11 @@ const ChatState = Annotation.Root({
   // The tour / chuyen cua luot nay (lay tu ket qua cong cu, khong do LLM viet).
   // null = bat dau luot moi.
   cards: Annotation({ reducer: (a, b) => (b === null ? [] : a.concat(b || [])), default: () => [] }),
-  // So thich dai han cua khach (chat/shared/memory.js), nap lai moi luot o node loadMemory
+  // So thich dai han cua khach (chat/shared/memory.js), nap lai moi luot o node loadContext
   memories: Annotation({ reducer: last, default: () => [] }),
+  // Trang khach dang xem (chat/shared/page.js, gui kem moi tin nhan) + tour cua trang do
+  page: Annotation({ reducer: last, default: () => null }),
+  pageTour: Annotation({ reducer: last, default: () => null }),
   verifyAttempts: Annotation({ reducer: last, default: () => 0 }),
   verified: Annotation({ reducer: last, default: () => null }) // { ok, unsupported: [], retry }
 });

@@ -10,6 +10,22 @@ const CMPWallet = require('../models/CMPWallet');
 const Hotel = require('../models/Hotel');
 const User = require('../models/User');
 
+// Doanh thu = booking da tra (cung dinh nghia voi trang Dashboard). Tien nap vi va
+// so du vi la tien cua khach, chi thanh doanh thu khi tra booking -> khong cong vao.
+
+/** "2026-11-30" = het ngay 30, khong phai 00:00 (neu khong, mat don dat trong ngay). */
+function endOfRange(value) {
+    if (!value) return new Date();
+    return new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T23:59:59.999Z` : value);
+}
+
+const csvCell = (v) => {
+    const s = String(v ?? '');
+    // Dau nhay don chan Excel chay cong thuc tu du lieu khach nhap
+    const safe = /^[=+\-@]/.test(s) && isNaN(s) ? `'${s}` : s;
+    return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+};
+
 /**
  * GET /api/admin/revenue/stats
  * Get comprehensive revenue statistics
@@ -23,7 +39,7 @@ router.get('/stats', async (req, res) => {
         const { startDate, endDate, groupBy = 'day' } = req.query;
 
         // Default date range: last 30 days
-        const end = endDate ? new Date(endDate) : new Date();
+        const end = endOfRange(endDate);
         const start = startDate ? new Date(startDate) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
         console.log('📊 Fetching revenue stats:', { start, end, groupBy });
@@ -32,8 +48,8 @@ router.get('/stats', async (req, res) => {
         const bookingRevenue = await Booking.aggregate([
             {
                 $match: {
-                    createdAt: { $gte: start, $lte: end },
-                    status: { $in: ['pending', 'confirmed', 'completed'] }
+                    bookingDate: { $gte: start, $lte: end },
+                    paymentStatus: 'paid'
                 }
             },
             {
@@ -90,13 +106,12 @@ router.get('/stats', async (req, res) => {
         const totalTopupDeposits = topupRevenue[0]?.total || 0;
         const totalTopupCount = topupRevenue[0]?.count || 0;
         const totalWalletBalance = walletBalances[0]?.totalBalance || 0;
-        const totalTopupRevenue = totalTopupDeposits + totalWalletBalance;
 
         console.log('💵 Top-up calculation:', {
             deposits: totalTopupDeposits,
             depositsCount: totalTopupCount,
             currentBalance: totalWalletBalance,
-            total: totalTopupRevenue
+            total: totalTopupDeposits
         });
 
         // 2. Revenue Over Time (grouped by day/week/month)
@@ -104,30 +119,30 @@ router.get('/stats', async (req, res) => {
         let groupByFormatTopup;
         switch (groupBy) {
             case 'week':
-                groupByFormat = { $isoWeek: '$createdAt' };
+                groupByFormat = { $isoWeek: '$bookingDate' };
                 groupByFormatTopup = { $isoWeek: '$wallet.transactions.timestamp' };
                 break;
             case 'month':
-                groupByFormat = { $month: '$createdAt' };
+                groupByFormat = { $month: '$bookingDate' };
                 groupByFormatTopup = { $month: '$wallet.transactions.timestamp' };
                 break;
             default: // day
-                groupByFormat = { $dayOfMonth: '$createdAt' };
+                groupByFormat = { $dayOfMonth: '$bookingDate' };
                 groupByFormatTopup = { $dayOfMonth: '$wallet.transactions.timestamp' };
         }
 
         const revenueTimeline = await Booking.aggregate([
             {
                 $match: {
-                    createdAt: { $gte: start, $lte: end },
-                    status: { $in: ['pending', 'confirmed', 'completed'] }
+                    bookingDate: { $gte: start, $lte: end },
+                    paymentStatus: 'paid'
                 }
             },
             {
                 $group: {
                     _id: {
-                        year: { $year: '$createdAt' },
-                        month: { $month: '$createdAt' },
+                        year: { $year: '$bookingDate' },
+                        month: { $month: '$bookingDate' },
                         period: groupByFormat
                     },
                     bookingRevenue: { $sum: '$totalAmount' },
@@ -194,58 +209,15 @@ router.get('/stats', async (req, res) => {
 
         const timeline = Array.from(timelineMap.values()).map(item => ({
             ...item,
-            totalRevenue: item.bookingRevenue + item.topupRevenue
-        }));
-
-        // 3. Top Hotels by Revenue
-        const topHotels = await Booking.aggregate([
-            {
-                $match: {
-                    createdAt: { $gte: start, $lte: end },
-                    status: { $in: ['pending', 'confirmed', 'completed'] }
-                }
-            },
-            {
-                $group: {
-                    _id: '$hotelId',
-                    revenue: { $sum: '$totalAmount' },
-                    bookings: { $sum: 1 }
-                }
-            },
-            {
-                $sort: { revenue: -1 }
-            },
-            {
-                $limit: 10
-            },
-            {
-                $lookup: {
-                    from: 'hotels',
-                    localField: '_id',
-                    foreignField: '_id',
-                    as: 'hotel'
-                }
-            },
-            {
-                $unwind: { path: '$hotel', preserveNullAndEmptyArrays: true }
-            },
-            {
-                $project: {
-                    hotelId: '$_id',
-                    hotelName: { $ifNull: ['$hotel.name', 'Unknown Hotel'] },
-                    hotelLocation: { $ifNull: ['$hotel.location', 'N/A'] },
-                    revenue: 1,
-                    bookings: 1
-                }
-            }
-        ]);
+            totalRevenue: item.bookingRevenue
+        })).sort((a, b) => a.date.year - b.date.year || a.date.month - b.date.month || a.date.period - b.date.period);
 
         // 4. Top Users by Spending
         const topUsers = await Booking.aggregate([
             {
                 $match: {
-                    createdAt: { $gte: start, $lte: end },
-                    status: { $in: ['pending', 'confirmed', 'completed'] }
+                    bookingDate: { $gte: start, $lte: end },
+                    paymentStatus: 'paid'
                 }
             },
             {
@@ -283,30 +255,10 @@ router.get('/stats', async (req, res) => {
             }
         ]);
 
-        // 5. Payment Method Distribution
-        const paymentMethods = await Booking.aggregate([
-            {
-                $match: {
-                    createdAt: { $gte: start, $lte: end },
-                    status: { $in: ['pending', 'confirmed', 'completed'] }
-                }
-            },
-            {
-                $group: {
-                    _id: '$paymentMethod',
-                    revenue: { $sum: '$totalAmount' },
-                    count: { $sum: 1 }
-                }
-            },
-            {
-                $sort: { revenue: -1 }
-            }
-        ]);
-
         // 6. Summary Statistics
         const totalBookingRevenue = bookingRevenue[0]?.total || 0;
-        const totalRevenue = totalBookingRevenue + totalTopupRevenue;
-        const totalTransactions = (bookingRevenue[0]?.count || 0) + (topupRevenue[0]?.count || 0);
+        const totalRevenue = totalBookingRevenue;
+        const totalTransactions = bookingRevenue[0]?.count || 0;
         const walletCount = walletBalances[0]?.walletCount || 0;
 
         // Average transaction value
@@ -317,7 +269,6 @@ router.get('/stats', async (req, res) => {
         console.log('📈 Final stats calculation:', {
             totalRevenue,
             totalBookingRevenue,
-            totalTopupRevenue,
             totalTransactions,
             walletCount
         });
@@ -325,7 +276,6 @@ router.get('/stats', async (req, res) => {
         const stats = {
             summary: {
                 totalRevenue,
-                totalTopupRevenue,
                 totalWalletBalance,
                 totalTopupDeposits,
                 totalTransactions,
@@ -372,13 +322,13 @@ router.get('/export', async (req, res) => {
     try {
         const { startDate, endDate, format = 'csv' } = req.query;
 
-        const end = endDate ? new Date(endDate) : new Date();
+        const end = endOfRange(endDate);
         const start = startDate ? new Date(startDate) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
         // Get all transactions
         const bookings = await Booking.find({
-            createdAt: { $gte: start, $lte: end },
-            status: { $in: ['pending', 'confirmed', 'completed'] }
+            bookingDate: { $gte: start, $lte: end },
+            paymentStatus: 'paid'
         })
         .populate('userId', 'username email')
         .populate('hotelId', 'name location')
@@ -426,22 +376,22 @@ router.get('/export', async (req, res) => {
         // Add bookings
         bookings.forEach(booking => {
             const row = [
-                new Date(booking.createdAt).toISOString().split('T')[0],
+                new Date(booking.bookingDate).toISOString().split('T')[0],
                 'Booking',
                 booking.userId?.username || 'N/A',
                 booking.userId?.email || 'N/A',
-                `${booking.hotelId?.name || 'Unknown Hotel'} - ${booking.nights} nights`,
+                booking.tourName,
                 booking.totalAmount,
                 booking.paymentMethod || 'N/A',
                 booking.status
             ];
-            csvRows.push(row.join(','));
+            csvRows.push(row.map(csvCell).join(','));
         });
 
         // Add topups
         topups.forEach(topup => {
             const row = [
-                new Date(topup.createdAt).toISOString().split('T')[0],
+                new Date(topup.createdAt || topup.timestamp).toISOString().split('T')[0],
                 'Top-up',
                 topup.userId?.username || 'N/A',
                 topup.userId?.email || 'N/A',
@@ -450,7 +400,7 @@ router.get('/export', async (req, res) => {
                 topup.paymentMethod || 'N/A',
                 topup.status
             ];
-            csvRows.push(row.join(','));
+            csvRows.push(row.map(csvCell).join(','));
         });
 
         const csvContent = csvRows.join('\n');

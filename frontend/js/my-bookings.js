@@ -266,11 +266,13 @@ function generateMockBookings(userId) {
 }
 
 function updateBookingStats() {
+    // Mot chuyen Smart Tour tinh la 1 don. Trang thai = tour dau tien chua huy.
+    const units = groupByTrip(allBookings).map(g => (g.find(b => b.status !== 'cancelled') || g[0]).status);
     const stats = {
-        total: allBookings.length,
-        confirmed: allBookings.filter(b => b.status === 'confirmed').length,
-        pending: allBookings.filter(b => b.status === 'pending').length,
-        completed: allBookings.filter(b => b.status === 'completed').length
+        total: units.length,
+        confirmed: units.filter(s => s === 'confirmed').length,
+        pending: units.filter(s => s === 'pending').length,
+        completed: units.filter(s => s === 'completed').length
     };
     
     document.getElementById('totalBookings').textContent = stats.total;
@@ -287,7 +289,50 @@ function displayBookings(bookings) {
         return;
     }
     
-    container.innerHTML = bookings.map(booking => `
+    container.innerHTML = groupByTrip(bookings).map(group => {
+        const cards = group.map(bookingCard).join('');
+        return group[0].tripId ? tripCard(group[0].tripId, cards) : cards;
+    }).join('');
+}
+
+/** Moi phan tu la mot don: tour le = 1 booking, chuyen Smart Tour = moi booking cung tripId theo thu tu. */
+function groupByTrip(bookings) {
+    const groups = new Map();
+    bookings.forEach(b => {
+        const key = b.tripId || b._id || b.id;
+        // Loc / tim trung mot tour thi van hien du ca chuyen
+        if (!groups.has(key)) groups.set(key, b.tripId ? tripBookings(b.tripId) : [b]);
+    });
+    return [...groups.values()];
+}
+
+function tripBookings(tripId) {
+    return allBookings.filter(b => b.tripId === tripId).sort((a, b) => a.tripOrder - b.tripOrder);
+}
+
+function tripCard(tripId, cards) {
+    const all = tripBookings(tripId);
+    const live = all.filter(b => b.status !== 'cancelled');
+    const due = live.filter(b => b.paymentStatus !== 'paid');
+    const total = live.reduce((sum, b) => sum + b.totalAmount, 0);
+    const state = !live.length ? 'Cancelled' : !due.length ? 'Paid' : `To pay: $${due.reduce((sum, b) => sum + b.totalAmount, 0).toLocaleString()}`;
+    return `
+        <section class="trip-group" aria-label="Smart Tour trip">
+            <div class="trip-group-header">
+                <div>
+                    <h3><i class="fas fa-suitcase-rolling"></i> Smart Tour trip: ${all.map(b => b.tourName).join(' → ')}</h3>
+                    <p>${all.length} tours · Total $${total.toLocaleString()} · ${state}</p>
+                </div>
+                ${due.length ? `<button class="btn btn-primary" onclick="payNow('${due[0].id}')">
+                    <i class="fas fa-credit-card"></i> Pay Trip
+                </button>` : ''}
+            </div>
+            <div class="trip-group-tours">${cards}</div>
+        </section>`;
+}
+
+function bookingCard(booking) {
+    return `
         <div class="booking-card" data-booking-id="${booking.id}">
             <div class="booking-card-header">
                 <div class="booking-header-row">
@@ -306,7 +351,7 @@ function displayBookings(bookings) {
                     <div class="tour-details">
                         <h3>${booking.tourName}</h3>
                         ${booking.tripId ? `<div class="tour-meta"><span><i class="fas fa-suitcase-rolling"></i>
-                            Smart Tour trip · tour ${booking.tripOrder} of ${allBookings.filter(b => b.tripId === booking.tripId).length}</span>
+                            Tour ${booking.tripOrder} of ${tripBookings(booking.tripId).length}</span>
                             ${booking.tripConnection ? `<span><i class="fas fa-route"></i> ${booking.tripConnection.mode} from ${booking.tripConnection.fromTour}
                             ($${(booking.tripConnection.transportCost + booking.tripConnection.nightsCost).toLocaleString()} incl.)</span>` : ''}</div>` : ''}
                         <div class="tour-meta">
@@ -344,9 +389,9 @@ function displayBookings(bookings) {
                     <button class="btn btn-outline" onclick="viewBookingDetails('${booking.id}')">
                         <i class="fas fa-eye"></i> View Details
                     </button>
-                    ${booking.paymentStatus === 'unpaid' && booking.status === 'pending' ? `
+                    ${!booking.tripId && booking.paymentStatus === 'unpaid' && booking.status === 'pending' ? `
                         <button class="btn btn-primary" onclick="payNow('${booking.id}')">
-                            <i class="fas fa-credit-card"></i> ${booking.tripId ? 'Pay Trip' : 'Pay Now'}
+                            <i class="fas fa-credit-card"></i> Pay Now
                         </button>
                     ` : ''}
                     ${booking.status === 'confirmed' ? `
@@ -385,7 +430,7 @@ function displayBookings(bookings) {
                 </div>
             </div>
         </div>
-    `).join('');
+    `;
 }
 
 function showEmptyState(message = 'You haven\'t booked any tours yet') {
@@ -491,7 +536,7 @@ function applyFilters() {
     // Update results count
     const resultsCount = document.getElementById('resultsCount');
     if (resultsCount) {
-        resultsCount.textContent = `Showing ${filteredBookings.length} of ${allBookings.length} bookings`;
+        resultsCount.textContent = `Showing ${groupByTrip(filteredBookings).length} of ${groupByTrip(allBookings).length} bookings`;
     }
 }
 
@@ -619,7 +664,7 @@ function showBookingModal(booking) {
             <div class="modal-footer">
                 ${booking.paymentStatus === 'unpaid' && booking.status === 'pending' ? `
                     <button class="btn btn-primary" onclick="payNow('${booking.id}')">
-                        <i class="fas fa-credit-card"></i> Pay Now
+                        <i class="fas fa-credit-card"></i> ${booking.tripId ? 'Pay Trip' : 'Pay Now'}
                     </button>
                 ` : ''}
                 ${booking.status === 'confirmed' ? `

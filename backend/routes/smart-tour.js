@@ -13,7 +13,7 @@ const { SMARTTOUR_INTERESTS, AUDIENCES } = require('../config/travel-vocabulary'
 // tours: cho o "Must include" (chon tour bat buoc).
 router.get('/options', async (req, res) => {
   try {
-    const tours = await Tour.find({ status: { $ne: 'inactive' } }, { name: 1, country: 1, durationDays: 1 })
+    const tours = await Tour.find({ status: 'active' }, { name: 1, country: 1, durationDays: 1 })
       .sort({ country: 1, name: 1 }).lean();
     res.json({
       success: true,

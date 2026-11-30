@@ -4,7 +4,8 @@
   "main": "insert-blog.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "test:chat": "node tests/chat/reliability.test.js && node tests/chat/memory.test.js",
+    "test:dashboard": "node tests/dashboard.test.js",
+    "test:chat": "node tests/chat/page.test.js && node tests/chat/reliability.test.js && node tests/chat/memory.test.js && node tests/chat/tools.test.js",
     "test:chat:live": "node tests/chat/memory-live.test.js && node tests/chat/eval-live.test.js",
     "start": "node server.js"
   },

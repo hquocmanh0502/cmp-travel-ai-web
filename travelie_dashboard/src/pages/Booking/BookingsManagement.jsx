@@ -337,8 +337,19 @@ function BookingsManagement() {
                   </td>
                 </tr>
               ) : (
-                bookings.map((booking) => (
-                  <tr key={booking._id} className="hover:bg-gray-50">
+                bookings.map((booking, i) => (
+                  <React.Fragment key={booking._id}>
+                  {booking.trip && bookings[i - 1]?.tripId !== booking.tripId && (
+                    <tr className="bg-orange-50 border-t-2 border-orange-300">
+                      <td colSpan="9" className="px-3 py-2 text-xs text-orange-800">
+                        <span className="font-semibold">Smart Tour trip: {booking.trip.route}</span>
+                        {' · '}Total {formatCurrency(booking.trip.total)}
+                        {' · '}{booking.trip.active === 0 ? 'Cancelled' : `Paid ${booking.trip.paid}/${booking.trip.active} tours`}
+                        {' · '}#{booking.tripId.slice(0, 6)}
+                      </td>
+                    </tr>
+                  )}
+                  <tr className={`hover:bg-gray-50 ${booking.tripId ? 'border-l-4 border-l-orange-300' : ''}`}>
                     <td className="px-3 py-3 whitespace-nowrap">
                       <span className="text-xs font-medium text-gray-900">
                         {booking.bookingId}
@@ -355,9 +366,8 @@ function BookingsManagement() {
                         <p className="text-xs font-medium text-gray-900 truncate max-w-[180px]">{booking.tourName}</p>
                         <p className="text-xs text-gray-500 truncate max-w-[180px]">{booking.tourLocation}</p>
                         {booking.tripId && (
-                          <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[10px] font-medium"
-                            title={`Smart Tour trip ${booking.tripId}`}>
-                            Smart Tour trip · tour {booking.tripOrder} · #{booking.tripId.slice(0, 6)}
+                          <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[10px] font-medium">
+                            Tour {booking.tripOrder} of {booking.trip?.stops.length}
                           </span>
                         )}
                       </div>
@@ -424,6 +434,7 @@ function BookingsManagement() {
                       </div>
                     </td>
                   </tr>
+                  </React.Fragment>
                 ))
               )}
             </tbody>
@@ -718,6 +729,12 @@ function BookingDetailModal({ booking, onClose, formatCurrency, formatDate }) {
                 <span className="text-gray-600">Services:</span>
                 <span className="font-medium">{formatCurrency(booking.pricing.servicesCost)}</span>
               </div>
+              {booking.pricing.guideCost > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Tour guide:</span>
+                  <span className="font-medium">{formatCurrency(booking.pricing.guideCost)}</span>
+                </div>
+              )}
               {booking.pricing.vipDiscount > 0 && (
                 <div className="flex justify-between">
                   <span className="text-gray-600">VIP discount:</span>
@@ -734,9 +751,17 @@ function BookingDetailModal({ booking, onClose, formatCurrency, formatDate }) {
                 </div>
               )}
               {booking.trip && (
-                <p className="text-xs text-orange-700">
-                  Smart Tour trip #{booking.trip.tripId.slice(0, 6)} · tour {booking.trip.order}. Paid together; cancelled per tour.
-                </p>
+                <div className="text-xs text-orange-800 bg-orange-50 rounded-lg p-3 space-y-1">
+                  <p className="font-semibold">
+                    Smart Tour trip #{booking.trip.tripId.slice(0, 6)}: {booking.trip.route} · {formatCurrency(booking.trip.total)}
+                  </p>
+                  {booking.trip.stops.map(s => (
+                    <p key={s._id} className={s._id === booking._id ? 'font-semibold' : ''}>
+                      {s.order}. {s.tourName} · {formatDate(s.departureDate)} · {formatCurrency(s.totalAmount)} · {s.status}, {s.paymentStatus}
+                    </p>
+                  ))}
+                  <p>Paid together by wallet; cancelled per tour.</p>
+                </div>
               )}
               <div className="flex justify-between font-bold text-lg pt-2 border-t-2">
                 <span>Total Amount:</span>
@@ -834,7 +859,7 @@ function StatusUpdateModal({ booking, onClose, onUpdate }) {
       const data = await response.json();
       
       if (data.success) {
-        alert('Status updated successfully!');
+        alert(data.message || 'Status updated successfully!');
         onUpdate();
       } else {
         alert('Error: ' + (data.error || 'Failed to update status'));
@@ -946,7 +971,7 @@ function PaymentUpdateModal({ booking, onClose, onUpdate, formatCurrency }) {
       const data = await response.json();
       
       if (data.success) {
-        alert('Payment updated successfully!');
+        alert(data.data.status === 'confirmed' && booking.status === 'pending' ? 'Payment updated. Booking is now confirmed.' : 'Payment updated successfully!');
         onUpdate();
       } else {
         alert('Error: ' + (data.error || 'Failed to update payment'));
@@ -988,11 +1013,15 @@ function PaymentUpdateModal({ booking, onClose, onUpdate, formatCurrency }) {
               <option value="unpaid">Unpaid</option>
               <option value="partial">Partial</option>
               <option value="paid">Paid</option>
-              <option value="refunded">Refunded</option>
+              {((booking.status === 'cancelled' && booking.paymentStatus === 'paid' && booking.paymentMethod !== 'cmp_wallet')
+                || booking.paymentStatus === 'refunded') && <option value="refunded">Refunded (offline)</option>}
             </select>
+            <p className="text-xs text-gray-500 mt-1">
+              To refund a wallet payment, cancel the booking: the money goes back to the customer&apos;s wallet.
+            </p>
           </div>
 
-          <div>
+          {paymentStatus === 'partial' && <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Paid Amount
             </label>
@@ -1006,7 +1035,7 @@ function PaymentUpdateModal({ booking, onClose, onUpdate, formatCurrency }) {
               step="0.01"
               required
             />
-          </div>
+          </div>}
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">

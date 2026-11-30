@@ -8,6 +8,7 @@
 
 const Tour = require('../models/Tour');
 const Comment = require('../models/Comment');
+const { PUBLIC_REVIEW } = require('./reviewService');
 const User = require('../models/User');
 const recommendationService = require('./recommendationService');
 
@@ -38,7 +39,7 @@ function nextDeparture(tour) {
  */
 async function buildComparison(ids, userId = null) {
   const unique = [...new Set(ids)].slice(0, MAX_ITEMS);
-  const tours = await Tour.find({ _id: { $in: unique } }).lean();
+  const tours = await Tour.find({ _id: { $in: unique }, status: 'active' }).lean();
 
   if (tours.length === 0) return { items: [], best: {}, verdict: null };
 
@@ -49,7 +50,7 @@ async function buildComparison(ids, userId = null) {
 
   // Số lượt đánh giá thật của từng tour
   const counts = await Comment.aggregate([
-    { $match: { tourId: { $in: ordered.map(t => t._id) } } },
+    { $match: { tourId: { $in: ordered.map(t => t._id) }, ...PUBLIC_REVIEW } },
     { $group: { _id: '$tourId', n: { $sum: 1 } } }
   ]);
   const reviewCount = new Map(counts.map(c => [String(c._id), c.n]));

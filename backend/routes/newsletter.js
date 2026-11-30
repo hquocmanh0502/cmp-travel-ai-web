@@ -1,6 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const NewsletterSubscription = require('../models/NewsletterSubscription');
+const { requireAdmin } = require('../middleware/auth');
+
+router.use('/admin', requireAdmin);
 
 // Simple in-memory rate limiter
 const rateLimitMap = new Map();

@@ -1,4 +1,5 @@
 const express = require('express');
+require('../models/Comment'); // ReplyClassification ghi quyet dinh sang Comment
 const router = express.Router();
 const ReplyClassification = require('../models/ReplyClassification');
 const replySpamDetectionService = require('../services/replySpamDetectionService');

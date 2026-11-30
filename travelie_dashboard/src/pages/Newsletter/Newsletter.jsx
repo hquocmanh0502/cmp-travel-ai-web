@@ -113,7 +113,7 @@ const NewsletterManagement = () => {
         requestData.status = newStatus;
       }
 
-      const response = await fetch('/api/newsletter/admin/bulk-action', {
+      const response = await fetch('http://localhost:3000/api/newsletter/admin/bulk-action', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

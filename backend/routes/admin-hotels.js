@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const Hotel = require('../models/Hotel');
+const { hotelInUse } = require('../services/resourceUsageService');
 
 // 🔍 DEBUG: Enhanced logging for all hotel operations
 const debugLog = (action, data, userId = null) => {
@@ -170,65 +171,21 @@ router.post('/', async (req, res) => {
   try {
     debugLog('CREATE_HOTEL', req.body);
 
-    const {
-      name,
-      description,
-      location,
-      stars,
-      images,
-      amenities,
-      roomTypes,
-      contactInfo,
-      policies,
-      coordinates
-    } = req.body;
-
-    // Validation
-    if (!name || !description || !location || !stars) {
-      debugLog('VALIDATION_ERROR', { missing: 'required fields' });
-      return res.status(400).json({
-        success: false,
-        message: 'Name, description, location, and stars are required'
-      });
+    const { name, location } = req.body;
+    const newHotel = new Hotel(req.body);
+    const invalid = newHotel.validateSync();
+    if (invalid) {
+      return res.status(400).json({ success: false, message: Object.values(invalid.errors)[0].message });
     }
 
-    if (stars < 1 || stars > 5) {
-      debugLog('VALIDATION_ERROR', { stars });
-      return res.status(400).json({
-        success: false,
-        message: 'Stars must be between 1 and 5'
-      });
-    }
-
-    // Check if hotel with same name and location exists
+    const escaped = name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const existingHotel = await Hotel.findOne({
-      name: { $regex: name, $options: 'i' },
-      location: { $regex: location, $options: 'i' }
+      name: new RegExp(`^${escaped}$`, 'i'),
+      'location.city': location.city
     });
-
     if (existingHotel) {
-      debugLog('DUPLICATE_HOTEL', { existing: existingHotel.name });
-      return res.status(400).json({
-        success: false,
-        message: 'Hotel with similar name and location already exists'
-      });
+      return res.status(400).json({ success: false, message: 'A hotel with this name already exists in this city' });
     }
-
-    const newHotel = new Hotel({
-      name,
-      description,
-      location,
-      stars,
-      images: images || [],
-      amenities: amenities || [],
-      roomTypes: roomTypes || [],
-      contactInfo: contactInfo || {},
-      policies: policies || {},
-      coordinates: coordinates || {},
-      status: 'active',
-      createdAt: new Date(),
-      updatedAt: new Date()
-    });
 
     const savedHotel = await newHotel.save();
     
@@ -266,6 +223,11 @@ router.put('/:id', async (req, res) => {
         success: false,
         message: 'Hotel not found'
       });
+    }
+
+    if (req.body.status === 'inactive' && hotel.status !== 'inactive') {
+      const used = await hotelInUse(hotel._id);
+      if (used) return res.status(409).json({ success: false, message: used });
     }
 
     // Update fields
@@ -315,6 +277,9 @@ router.delete('/:id', async (req, res) => {
       });
     }
 
+    const used = await hotelInUse(hotel._id);
+    if (used) return res.status(409).json({ success: false, message: used });
+
     await Hotel.findByIdAndDelete(req.params.id);
     
     debugLog('HOTEL_DELETED', { 
@@ -352,7 +317,12 @@ router.patch('/:id/status', async (req, res) => {
       });
     }
 
-    hotel.status = req.body.status || (hotel.status === 'active' ? 'inactive' : 'active');
+    const nextStatus = req.body.status || (hotel.status === 'active' ? 'inactive' : 'active');
+    if (nextStatus === 'inactive') {
+      const used = await hotelInUse(hotel._id);
+      if (used) return res.status(409).json({ success: false, message: used });
+    }
+    hotel.status = nextStatus;
     hotel.updatedAt = new Date();
 
     await hotel.save();

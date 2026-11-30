@@ -209,7 +209,7 @@ async function loadCatalog() {
 }
 
 async function fetchCatalog() {
-  const tours = await Tour.find({ status: { $ne: 'inactive' } }, {
+  const tours = await Tour.find({ status: 'active' }, {
     name: 1, country: 1, img: 1, durationDays: 1, pace: 1, physicalLevel: 1, minAge: 1,
     suitableFor: 1, themes: 1, food: 1, pricing: 1, estimatedCost: 1, priceBreakdown: 1,
     hotelTiers: 1, bestTimeToVisit: 1, availability: 1, transportLegs: 1, logistics: 1,

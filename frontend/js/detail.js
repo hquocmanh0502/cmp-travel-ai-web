@@ -654,7 +654,7 @@ async function submitReview(rating, bookingId) {
         const result = await response.json();
         console.log('✅ Review submitted:', result);
         
-        alert('Thank you for your review!');
+        alert('Thank you! Your review will appear after admin approval.');
         closeReviewModal();
         
         // Reload page to show new review
@@ -2496,10 +2496,6 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <div class="guide-detail-rating">
                                     <div class="stars">${starsHTML}</div>
                                     <span>${(guide.rating || 0).toFixed(1)} (${guide.totalReviews || 0} reviews)</span>
-                                </div>
-                                <div class="guide-contact-info">
-                                    <div><i class="fas fa-envelope"></i> ${guide.email || 'N/A'}</div>
-                                    <div><i class="fas fa-phone"></i> ${guide.phone || 'N/A'}</div>
                                 </div>
                             </div>
                         </div>

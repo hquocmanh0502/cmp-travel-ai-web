@@ -219,28 +219,40 @@ function scoreGuideForTour(guide, tour, { preferredLanguage } = {}) {
  * @param {string} tourId
  * @param {object} options { limit, preferredLanguage, departureDate }
  */
-async function getSuggestedGuides(tourId, { limit = 5, preferredLanguage, departureDate } = {}) {
+async function getSuggestedGuides(tourId, { limit = 5, preferredLanguage, departureDate, onlyAssigned = false } = {}) {
   const tour = await Tour.findById(tourId).lean();
   if (!tour) return { items: [] };
 
-  const guides = await TourGuide.find({ status: 'active' }).lean();
+  // onlyAssigned: chi xep hang trong Tour.assignedGuide - dung nhung nguoi trang
+  // tour cho khach chon (chatbot). Mac dinh: moi HDV dang hoat dong (goi y cho admin).
+  const guides = await TourGuide.find({
+    status: 'active',
+    ...(onlyAssigned ? { _id: { $in: tour.assignedGuide || [] } } : {})
+  }).lean();
 
-  // Loại người đã bận đúng ngày khởi hành khách chọn.
+  // Loại người đã bận đúng ngày khởi hành khách chọn. NGOẠI TRỪ người được phân
+  // công dẫn chính chuyến này (availability[].guideId): lịch "bận" của họ chính là
+  // chuyến này - trước đây bị loại nhầm, nên người phù hợp nhất lại biến mất.
   const wanted = departureDate ? new Date(departureDate) : null;
+  const day = departureDate ? new Date(departureDate).toISOString().slice(0, 10) : null;
+  const leaderId = day
+    ? String((tour.availability || []).find(a => new Date(a.startDate).toISOString().slice(0, 10) === day)?.guideId || '')
+    : '';
   const available = guides.filter(g => {
-    if (!wanted) return true;
+    if (!wanted || String(g._id) === leaderId) return true;
     return !(g.unavailableDates || []).some(p =>
       p.from && p.to && wanted >= new Date(p.from) && wanted <= new Date(p.to));
   });
 
   const scored = available
-    .map(guide => ({ guide, ...scoreGuideForTour(guide, tour, { preferredLanguage }) }))
+    .map(guide => ({ guide, leadsThisDeparture: String(guide._id) === leaderId, ...scoreGuideForTour(guide, tour, { preferredLanguage }) }))
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);
 
   return {
     tour: { _id: tour._id, name: tour.name, country: tour.country, themes: tour.themes },
-    items: scored.map(({ guide, score, reasons, breakdown }) => ({
+    items: scored.map(({ guide, score, reasons, breakdown, leadsThisDeparture }) => ({
+      leadsThisDeparture,
       _id: guide._id,
       name: guide.name,
       avatar: guide.avatar,

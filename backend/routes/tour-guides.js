@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const TourGuide = require('../models/TourGuide');
 const GuideReview = require('../models/GuideReview');
+const { guideInUse } = require('../services/resourceUsageService');
 const { isAdmin } = require('../middleware/adminAuth');
 
 // ==================== TOUR GUIDE MANAGEMENT ====================
@@ -114,6 +115,13 @@ router.post('/tour-guides', isAdmin, async (req, res) => {
 // Update tour guide
 router.put('/tour-guides/:id', isAdmin, async (req, res) => {
   try {
+    // Chi chan khi DOI sang nghi; sua thong tin khac cua nguoi dang nghi van duoc
+    if (req.body.status && req.body.status !== 'active') {
+      const current = await TourGuide.findById(req.params.id, { status: 1 }).lean();
+      const used = current?.status === 'active' ? await guideInUse(req.params.id) : null;
+      if (used) return res.status(409).json({ success: false, error: used });
+    }
+
     const guide = await TourGuide.findByIdAndUpdate(
       req.params.id,
       req.body,
@@ -145,6 +153,9 @@ router.put('/tour-guides/:id', isAdmin, async (req, res) => {
 // Delete tour guide
 router.delete('/tour-guides/:id', isAdmin, async (req, res) => {
   try {
+    const used = await guideInUse(req.params.id);
+    if (used) return res.status(409).json({ success: false, error: used });
+
     const guide = await TourGuide.findByIdAndDelete(req.params.id);
     
     if (!guide) {
@@ -183,7 +194,7 @@ router.get('/tour-guides/:id/reviews', async (req, res) => {
     
     const reviews = await GuideReview.find(query)
       .populate('userId', 'fullName email avatar')
-      .populate('tourId', 'title')
+      .populate('tourId', 'name')
       .sort({ createdAt: -1 })
       .limit(parseInt(limit));
     

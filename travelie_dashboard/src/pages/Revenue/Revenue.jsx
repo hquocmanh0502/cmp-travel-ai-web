@@ -129,8 +129,7 @@ const Revenue = () => {
 
   const COLORS = {
     bookings: '#3B82F6',
-    topups: '#10B981',
-    total: '#8B5CF6'
+    topups: '#10B981'
   };
 
   if (loading) {
@@ -222,7 +221,7 @@ const Revenue = () => {
             <div>
               <p className="text-blue-100 text-sm font-medium">Total Revenue</p>
               <p className="text-3xl font-bold mt-2">{formatCurrency(summary.totalRevenue)}</p>
-              <p className="text-blue-100 text-xs mt-1">{summary.totalTransactions} transactions</p>
+              <p className="text-blue-100 text-xs mt-1">{summary.totalTransactions} paid bookings</p>
             </div>
             <BanknotesIcon className="w-12 h-12 text-blue-200" />
           </div>
@@ -231,10 +230,10 @@ const Revenue = () => {
         <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg shadow-lg p-6 text-white">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-purple-100 text-sm font-medium">Wallet Revenue (Deposits + Balance)</p>
-              <p className="text-3xl font-bold mt-2">{formatCurrency(summary.totalTopupRevenue)}</p>
+              <p className="text-purple-100 text-sm font-medium">Wallet Top-ups (not revenue)</p>
+              <p className="text-3xl font-bold mt-2">{formatCurrency(summary.totalTopupDeposits || 0)}</p>
               <p className="text-purple-100 text-xs mt-1">
-                Deposits: {formatCurrency(summary.totalTopupDeposits || 0)} + Balance: {formatCurrency(summary.totalWalletBalance || 0)}
+                Customer balance now: {formatCurrency(summary.totalWalletBalance || 0)}
               </p>
             </div>
             <CreditCardIcon className="w-12 h-12 text-purple-200" />
@@ -279,21 +278,14 @@ const Revenue = () => {
               dataKey="bookingRevenue" 
               stroke={COLORS.bookings} 
               strokeWidth={2}
-              name="Booking Revenue"
+              name="Revenue (paid bookings)"
             />
             <Line 
               type="monotone" 
               dataKey="topupRevenue" 
               stroke={COLORS.topups} 
               strokeWidth={2}
-              name="Top-up Revenue"
-            />
-            <Line 
-              type="monotone" 
-              dataKey="totalRevenue" 
-              stroke={COLORS.total} 
-              strokeWidth={3}
-              name="Total Revenue"
+              name="Wallet top-ups"
             />
           </LineChart>
         </ResponsiveContainer>

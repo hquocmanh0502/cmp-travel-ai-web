@@ -10,7 +10,7 @@ const { calculateBookingPrice } = require('../services/pricingService');
 const {
   seatsFor, findDeparture, upcomingDepartures, reserveSeats, releaseSeats
 } = require('../services/departureService');
-const { requireAuth, requireSelfOrAdmin } = require('../middleware/auth');
+const { requireAuth, requireAdmin, requireSelfOrAdmin } = require('../middleware/auth');
 const { quoteTrip } = require('../services/smartTourService');
 const crypto = require('crypto');
 
@@ -95,6 +95,10 @@ router.post('/', verifyAuth, async (req, res) => {
       });
     }
 
+    if (tour.status !== 'active') {
+      return res.status(400).json({ success: false, error: 'This tour is not open for booking', code: 'TOUR_INACTIVE' });
+    }
+
     // Tour doan chi chay theo LICH KHOI HANH. Ngay khach gui phai trung mot chuyen
     // con trong tuong lai; ngay nhan/tra phong lay tu chuyen do, khong tin client.
     const seats = seatsFor({ adults, children });
@@ -118,6 +122,9 @@ router.post('/', verifyAuth, async (req, res) => {
           error: 'Hotel not found'
         });
       }
+      if (hotel.status !== 'active') {
+        return res.status(400).json({ success: false, error: 'This hotel is no longer available' });
+      }
     }
     
     // Verify tour guide exists (if provided)
@@ -128,6 +135,8 @@ router.post('/', verifyAuth, async (req, res) => {
       if (!guide) {
         console.warn('⚠️ Tour guide not found:', selectedGuide);
         // Don't fail booking if guide not found, just proceed without guide
+      } else if (guide.status !== 'active') {
+        return res.status(400).json({ success: false, error: 'This tour guide is no longer available' });
       }
     }
     
@@ -457,7 +466,7 @@ router.get('/user/:userId', async (req, res) => {
     const bookings = await Booking.find(query)
       .populate('tourId', 'name country description img rating estimatedCost duration pricing')
       .populate('hotelId', 'name address rating')
-      .populate('selectedGuide', 'name email avatar rating experience languages specialties')
+      .populate('selectedGuide', 'name avatar rating experience languages specialties')
       .sort({ bookingDate: -1 })
       .limit(parseInt(limit))
       .skip((parseInt(page) - 1) * parseInt(limit));
@@ -687,7 +696,7 @@ router.post('/validate-rooms', async (req, res) => {
 // =============================================
 // GET BOOKING STATISTICS
 // =============================================
-router.get('/stats/summary', async (req, res) => {
+router.get('/stats/summary', requireAdmin, async (req, res) => {
   try {
     const total = await Booking.countDocuments();
     const pending = await Booking.countDocuments({ status: 'pending' });

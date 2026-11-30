@@ -89,7 +89,7 @@ const round = (v, d = 2) => Number(v.toFixed(d));
 
   // --- 4. Diem sao that tu binh luan (rating nam o content.rating) ---
   const ratingRows = await Comment.aggregate([
-    { $match: { 'content.rating': { $gte: 1, $lte: 5 } } },
+    { $match: { 'content.rating': { $gte: 1, $lte: 5 }, 'moderation.status': 'approved' } },
     { $group: { _id: '$tourId', avg: { $avg: '$content.rating' }, n: { $sum: 1 } } }
   ]);
   const ratingMap = new Map(ratingRows.map(r => [String(r._id), { avg: r.avg, n: r.n }]));

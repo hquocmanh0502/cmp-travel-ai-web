@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const mongoose = require('mongoose');
 const Comment = require('../models/Comment');
+const { PUBLIC_REVIEW, isPublicReply } = require('../services/reviewService');
 const Booking = require('../models/Booking');
 const User = require('../models/User');
 const UserBan = require('../models/UserBan');
@@ -66,7 +67,7 @@ router.get('/stats', async (req, res) => {
     }
 
     const rows = await Comment.aggregate([
-      { $match: { tourId: new mongoose.Types.ObjectId(tourId) } },
+      { $match: { tourId: new mongoose.Types.ObjectId(tourId), ...PUBLIC_REVIEW } },
       { $group: { _id: '$content.rating', count: { $sum: 1 } } }
     ]);
 
@@ -118,7 +119,7 @@ router.get('/', async (req, res) => {
     }
 
     // Build query with ObjectId
-    let query = { tourId: tourObjectId };
+    let query = { tourId: tourObjectId, ...PUBLIC_REVIEW };
     
     if (rating) {
       query['content.rating'] = parseInt(rating);
@@ -158,6 +159,7 @@ router.get('/', async (req, res) => {
 
     // Calculate helpful count and transform admin replies for each comment
     const commentsWithCounts = comments.map(comment => {
+      comment.replies = (comment.replies || []).filter(isPublicReply);
       const transformedComment = {
         ...comment,
         helpfulCount: comment.reactions?.helpful?.length || 0,
@@ -244,7 +246,7 @@ router.post('/', authenticate, async (req, res) => {
     await newComment.populate('userId', 'fullName avatar');
 
     res.status(201).json({
-      message: 'Review submitted successfully',
+      message: 'Review submitted. It will appear after admin approval',
       comment: newComment
     });
   } catch (error) {

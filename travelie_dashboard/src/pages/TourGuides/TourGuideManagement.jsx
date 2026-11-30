@@ -81,7 +81,7 @@ const TourGuideManagement = () => {
       loadGuides();
     } catch (error) {
       console.error('Error deleting tour guide:', error);
-      toast.error('Failed to delete tour guide');
+      toast.error(error.message || 'Failed to delete tour guide');
     }
   };
 
