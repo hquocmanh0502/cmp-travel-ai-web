@@ -18,6 +18,8 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
 LABELS = json.loads((HERE / "labels.json").read_text(encoding="utf-8"))["labels"]
 FIELDS = {"text", "label", "lang", "source"}
+SOURCES = {"train.jsonl": ("llm",), "test_real.jsonl": ("real",),
+           "test_handwritten.jsonl": ("eval-live", "eval-verify")}
 NEAR_DUP = 0.6
 
 
@@ -46,12 +48,19 @@ def check(train: list, tests: dict) -> list:
     for name, rows in [("train.jsonl", train), *tests.items()]:
         allowed = set(LABELS) | ({"context"} if name == "test_real.jsonl" else set())
         for i, r in enumerate(rows, 1):
-            if set(r) < FIELDS:
-                errors.append(f"{name}:{i} thieu truong {FIELDS - set(r)}")
+            missing = FIELDS - set(r)
+            if missing:
+                errors.append(f"{name}:{i} thieu truong {sorted(missing)}")
+            if "lang" in r and r["lang"] not in ("vi", "en"):
+                errors.append(f"{name}:{i} lang la '{r['lang']}'")
+            if "source" in r and r["source"] not in SOURCES[name]:
+                errors.append(f"{name}:{i} source la '{r['source']}'")
             if r.get("label") not in allowed:
                 errors.append(f"{name}:{i} nhan la '{r.get('label')}'")
-            if not str(r.get("text", "")).strip():
+            if not isinstance(r.get("text"), str) or not r["text"].strip():
                 errors.append(f"{name}:{i} cau rong")
+    if errors:
+        return errors
     train_norm = {norm(r["text"]): r["text"] for r in train}
     train_grams = [(r["text"], grams(r["text"])) for r in train]
     for name, rows in tests.items():

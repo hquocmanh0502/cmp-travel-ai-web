@@ -1,5 +1,6 @@
 import json
 import sys
+import unicodedata
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -9,14 +10,14 @@ from sklearn.calibration import CalibratedClassifierCV
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
-from sklearn.model_selection import StratifiedKFold, cross_val_predict
+from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.pipeline import FeatureUnion, Pipeline
 from sklearn.svm import LinearSVC
 
 if __package__:
-    from .check_data import DATA, HERE, LABELS, norm
+    from .check_data import DATA, HERE, LABELS, NEAR_DUP, grams, jaccard, norm
 else:
-    from check_data import DATA, HERE, LABELS, norm
+    from check_data import DATA, HERE, LABELS, NEAR_DUP, grams, jaccard, norm
 
 CLASSES = np.array(sorted(LABELS))
 NAMES = {"rules": "Luật từ khoá", "softmax": "Logistic", "ovr_sigmoid": "SVM"}
@@ -37,8 +38,35 @@ def load_data(path):
     return rows
 
 
+def sentence_groups(texts, labels):
+    parents = list(range(len(texts)))
+    def root(i):
+        while i != parents[i]:
+            parents[i] = parents[parents[i]]
+            i = parents[i]
+        return i
+
+    by_label = {}
+    for i, (text, label) in enumerate(zip(texts, labels)):
+        features = grams(text)
+        prior = by_label.setdefault(label, [])
+        for j, other in prior:
+            if jaccard(features, other) >= NEAR_DUP:
+                parents[root(i)] = root(j)
+        prior.append((i, features))
+    return np.array([root(i) for i in range(len(texts))])
+
+
 def folds(n):
-    return StratifiedKFold(n_splits=n, shuffle=True, random_state=42)
+    return StratifiedGroupKFold(n_splits=n, shuffle=True, random_state=42)
+
+
+def grouped_splits(labels, groups):
+    counts = Counter(label for label, group in set(zip(labels, groups)))
+    n = min(5, min(counts.get(label, 0) for label in LABELS))
+    if n < 2:
+        return []
+    return list(folds(n).split(groups, labels, groups))
 
 
 def estimator(kind, c, inner_folds):
@@ -56,7 +84,7 @@ def estimator(kind, c, inner_folds):
     if kind == "softmax":
         return pipeline
     # Hieu chinh tren diem ngoai fold; huan luyen lai mot SVM duy nhat de xuat JSON.
-    return CalibratedClassifierCV(pipeline, cv=folds(inner_folds), ensemble=False)
+    return CalibratedClassifierCV(pipeline, cv=inner_folds, ensemble=False)
 
 
 def export(clf, kind, threshold, metrics):
@@ -73,6 +101,7 @@ def export(clf, kind, threshold, metrics):
                              idf=vec.idf_.tolist(), sublinearTf=vec.sublinear_tf))
     linear = pipeline["classifier"]
     return dict(version=1, trainedAt=datetime.now(timezone.utc).isoformat(), kind=kind,
+                unicodeVersion=unicodedata.unidata_version,
                 labels=clf.classes_.tolist(), preprocess=dict(lowercase=True, stripAccents="unicode"),
                 features=features, coef=linear.coef_.tolist(), intercept=linear.intercept_.tolist(),
                 sigmoid=sigmoid, threshold=threshold, secondThreshold=0.25, metrics=metrics)
@@ -102,14 +131,20 @@ def score(truth, guesses):
                 macroF1=float(f1_score(truth, guesses, labels=CLASSES, average="macro", zero_division=0)))
 
 
-def report(model, results, sets, probabilities, n_context, n_folds, c):
+def report(model, results, sets, probabilities, n_context, n_folds, c, groups):
+    sizes = Counter(groups)
     lines = ["# Đánh giá bộ định tuyến chatbot", "", "## 1. Phân loại ý định", "",
              f"> Sinh bởi \x60python backend/ml/router/train.py\x60 lúc {model['trainedAt']}.",
              f"> Tập huấn luyện gồm {len(sets[0][1])} câu do LLM sinh. Mỗi câu được dự đoán một lần "
-             f"ngoài fold trong {n_folds} fold phân tầng. Hai tập kiểm tra không tham gia huấn luyện, chọn C hay chọn ngưỡng.",
+             f"ngoài fold trong {n_folds} fold phân tầng theo {len(sizes)} nhóm. "
+             f"Có {sum(n for n in sizes.values() if n > 1)} câu thuộc {sum(n > 1 for n in sizes.values())} nhóm nhiều câu. "
+             "Mỗi cặp cùng nhãn có Jaccard 3-gram ký tự ≥ 0,6 được nối vào cùng nhóm, kể cả qua một chuỗi liên kết.",
+             "> Các chỉ số ngoài fold mô tả tập dùng để chọn C, họ mô hình và ngưỡng. Hai tập kiểm tra chỉ dùng để chấm điểm.",
              f"> Chấm {len(sets[1][1])} câu thật và {len(sets[2][1])} câu viết tay. "
              f"Loại {n_context} câu thật mang nhãn \x60context\x60 khỏi cả hai chỉ số.", "",
              "**Giới hạn phương pháp (cần nêu khi trình bày):**",
+             f"- Python huấn luyện với Unicode {model['unicodeVersion']}. Với ký tự được bổ sung sau phiên bản này, "
+             "Node.js có thể chuẩn hóa hoặc phân loại khác Python, dẫn đến xác suất dự đoán khác nhau.",
              "- Người viết tập huấn luyện đã nhìn thấy các câu kiểm tra. \x60check_data.py\x60 chỉ chặn câu trùng hoặc gần trùng (Jaccard 3-gram ký tự ≥ 0,6), không chặn được việc diễn đạt cùng ý.",
              "- Bảng nhãn → công cụ (\x60labels.json\x60) đã được mở rộng **sau khi xem lỗi trên chính các tập kiểm tra này**. Vì vậy chỉ số \"câu được định tuyến có đủ công cụ\" trên các tập này là kết quả sau chỉnh, không phải ước lượng độc lập cho khách mới.",
              "- Tập thật nhỏ (27 câu được chấm) và không có câu nào mang nhãn chính \x60price\x60, \x60refund\x60, \x60my_bookings\x60, \x60travel_knowledge\x60.",
@@ -158,26 +193,26 @@ def main():
     sets = [(np.array([r["text"] for r in subset]), np.array([r["label"] for r in subset]))
             for subset in (rows, scored_real, handwritten)]
     texts, truth = sets[0]
-    counts = Counter(truth)
-    smallest = min(counts.get(label, 0) for label in LABELS)
-    if smallest < 2:
-        raise ValueError("Can it nhat 2 cau moi nhan de kiem dinh cheo.")
-    n_folds = min(5, smallest)
-    splits = list(folds(n_folds).split(texts, truth))
-    inner = min(5, min(min(Counter(truth[idx]).values()) for idx, _ in splits))
+    groups = sentence_groups(texts, truth)
+    splits = grouped_splits(truth, groups)
+    if not splits:
+        raise ValueError("Can it nhat 2 nhom moi nhan de kiem dinh cheo.")
+    inner_splits = [grouped_splits(truth[idx], groups[idx]) for idx, _ in splits]
     rules = json.loads((HERE / "rules.json").read_text(encoding="utf-8"))
     results = {"rules": {name: score(y, rule_predictions(x, rules)) for name, (x, y) in zip(SETS, sets)}}
     candidates = {}
     for kind in ("softmax", "ovr_sigmoid"):
-        if kind == "ovr_sigmoid" and inner < 2:
+        if kind == "ovr_sigmoid" and not all(inner_splits):
             continue
         trials = []
         for c in (0.5, 2.0):
-            clf = estimator(kind, c, inner)
-            oof = cross_val_predict(clf, texts, truth, cv=splits, method="predict_proba")
-            trials.append((score(truth, CLASSES[oof.argmax(axis=1)]), c, clf, oof))
-        scores, c, clf, oof = max(trials, key=lambda trial: trial[0]["macroF1"])
-        clf.fit(texts, truth)
+            oof = np.empty((len(truth), len(CLASSES)))
+            for (idx, held), inner in zip(splits, inner_splits):
+                clf = estimator(kind, c, inner).fit(texts[idx], truth[idx])
+                oof[held] = clf.predict_proba(texts[held])
+            trials.append((score(truth, CLASSES[oof.argmax(axis=1)]), c, oof))
+        scores, c, oof = max(trials, key=lambda trial: trial[0]["macroF1"])
+        clf = estimator(kind, c, splits).fit(texts, truth)
         probabilities = [oof] + [clf.predict_proba(x) for x, _ in sets[1:]]
         results[kind] = {name: score(y, CLASSES[p.argmax(axis=1)])
                          for name, (_, y), p in zip(SETS, sets, probabilities)}
@@ -192,7 +227,7 @@ def main():
     for name, obj in (("model.json", model), ("predictions.json", predictions)):
         (HERE / name).write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":"),
                                             allow_nan=False) + "\n", encoding="utf-8")
-    report(model, results, sets, probabilities, len(real) - len(scored_real), n_folds, c)
+    report(model, results, sets, probabilities, len(real) - len(scored_real), len(splits), c, groups)
 
 
 if __name__ == "__main__":

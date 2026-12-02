@@ -46,6 +46,18 @@ def infer(model, text):
 
 
 class TrainingTests(unittest.TestCase):
+    def test_transitive_groups_within_label(self):
+        texts = ["abcdefghijkl", "abcdefghijklmnop", "efghijklmnop", "abcdefghijkl"]
+        groups = train.sentence_groups(texts, ["price", "price", "price", "refund"])
+        self.assertEqual(len(set(groups[:3])), 1)
+        self.assertNotEqual(groups[0], groups[3])
+
+    def test_folds_keep_groups_together(self):
+        groups = np.repeat(np.arange(12), 3)
+        labels = np.repeat(["price", "refund"], 18)
+        for fit, held in train.folds(3).split(groups, labels, groups):
+            self.assertTrue(set(groups[fit]).isdisjoint(groups[held]))
+
     def test_unknown_label(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "input.jsonl"
@@ -61,7 +73,9 @@ class TrainingTests(unittest.TestCase):
         self.assertEqual(len(probes), 20)
         for kind in ("softmax", "ovr_sigmoid"):
             with self.subTest(kind=kind):
-                clf = train.estimator(kind, 1, 3).fit(texts, labels)
+                groups = train.sentence_groups(texts, labels)
+                splits = list(train.folds(3).split(texts, labels, groups))
+                clf = train.estimator(kind, 1, splits).fit(texts, labels)
                 model = json.loads(json.dumps(train.export(clf, kind, 0.6, {})))
                 self.assertEqual(model["labels"], list(clf.classes_))
                 np.testing.assert_allclose([infer(model, t) for t in probes],
