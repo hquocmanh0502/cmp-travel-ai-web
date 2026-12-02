@@ -12,8 +12,9 @@ const Tour = require('../models/Tour');
 const { models } = require('../ml/router/labels.json');
 
 const modes = ['off', 'tools', 'full'];
-const prices = { 'gpt-4o-mini': [0.15, 0.6], 'gpt-4o': [2.5, 10] };
-const output = path.join(__dirname, '../reports/chat-router-e2e');
+// USD / 1 trieu token: [input thuong, input doc tu cache, output] (bang gia niem yet OpenAI)
+const prices = { 'gpt-4o-mini': [0.15, 0.075, 0.6], 'gpt-4o': [2.5, 1.25, 10] };
+let output = path.join(__dirname, '../reports/chat-router-e2e');
 const modelFor = name => new ChatOpenAI({
   model: name, temperature: 0.2, streaming: true, streamUsage: true, maxRetries: 0, timeout: config.llmRunTimeoutMs
 });
@@ -65,7 +66,7 @@ async function loadCases() {
 }
 
 async function runOne(c, repeat) {
-  const row = { id: c.id, suite: c.suite, repeat, question: c.q };
+  const row = { id: c.id, suite: c.suite, repeat, question: c.q, noDiscount: !!c.noDiscount, noVnd: !!c.noVnd };
   const start = performance.now();
   try {
     const state = await graph.invoke({ messages: [new HumanMessage(c.q)], userId: null, page: c.page || null }, { recursionLimit: 30 });
@@ -85,13 +86,18 @@ async function runOne(c, repeat) {
       const model = m.response_metadata?.model_name || (routed && route.model) || config.chatModel;
       const input = m.usage_metadata?.input_tokens ?? null;
       const output = m.usage_metadata?.output_tokens ?? null;
+      // Token doc tu cache tinh gia rieng (Codex review cuoi, I7)
+      const cached = m.usage_metadata?.input_token_details?.cache_read ?? 0;
       const key = Object.keys(prices).find(k => model === k || model.startsWith(k + '-20'));
-      const usd = key && input !== null && output !== null ? (input * prices[key][0] + output * prices[key][1]) / 1e6 : null;
-      usage.push({ model, input, output, usd });
+      const usd = key && input !== null && output !== null
+        ? ((input - cached) * prices[key][0] + cached * prices[key][1] + output * prices[key][2]) / 1e6 : null;
+      usage.push({ model, input, cached, output, usd });
     }
     const checks = c.suite === 'live' ? { problems: liveChecks(c, state, tools, final) }
       : { draftJudge: judge(c, draft), finalJudge: judge(c, final) };
-    return { ...row, draft, final, tools, route, routeEscalated: !!state.routeEscalated, usage, ...checks };
+    // Router co thuc su cat cong cu o luot nay khong (Codex review cuoi, I10)
+    const routed = config.routerMode !== 'off' && !!route && !route.fallback && Array.isArray(route.tools);
+    return { ...row, draft, final, tools, route, routed, routeEscalated: !!state.routeEscalated, usage, ...checks };
   } catch (e) {
     return { ...row, ms: row.ms ?? Math.round(performance.now() - start), error: e.message };
   }
@@ -110,11 +116,17 @@ function writeReport(data) {
     `Tập huấn luyện của router do LLM sinh. Bài đo này dùng hai bộ câu hỏi kiểm thử. Các câu 1–${CASES.length} thuộc eval-live, tiếp theo là eval-chat-verify. Mỗi câu được chọn chạy ${data.options.repeat} lần mỗi chế độ.`,
     'Tỷ lệ đạt tính trên mọi lượt eval-live đã thử. Trọng tài chấm riêng bản nháp và bản cuối của các lượt eval-chat-verify hoàn tất. Token và chi phí cộng theo từng phản hồi của model trong các lượt hoàn tất, kể cả lần viết lại. Thời gian trung bình tính trên mọi lượt đã thử.',
     'Khi bật router, một lượt hoàn tất có route rỗng hoặc fallback được tính là dùng đường lui. Nhãn và tỷ lệ viết lại lấy từ trạng thái cuối của graph. Dấu — biểu thị thiếu dữ liệu hoặc chỉ số không áp dụng.', '',
+    'Phạm vi chi phí: chỉ các lần gọi model chat (token thường, token đọc từ cache và output tính giá riêng). Không gồm embedding của `search_knowledge`.', '',
     '## Kết quả', '', data.status, '',
-    '| Chế độ | Trạng thái | Lượt thử | Lỗi chạy | Đạt eval-live | Sai tiền nháp | Sai tiền cuối | Token vào / ra | Chi phí (USD) | TB (ms) | Đường lui | Viết lại | Phân bố nhãn (lượt) |',
-    '|---|---|---:|---:|---|---|---|---|---:|---:|---|---|---|'];
-  for (const [mode, { status, runs }] of Object.entries(data.results)) {
+    '| Chế độ | Trạng thái | Lượt thử | Lỗi chạy | Đã định tuyến | Đạt eval-live | Sai tiền nháp | Sai tiền cuối | Giảm giá bịa (cuối) | Quy đổi VND (cuối) | Token vào (cache) / ra | Chi phí (USD) | TB (ms) | Đường lui | Viết lại | Phân bố nhãn (lượt) |',
+    '|---|---|---:|---:|---|---|---|---|---|---|---|---:|---:|---|---|---|'];
+  const status = {};
+  for (const [mode, { runs }] of Object.entries(data.results)) {
     const ok = runs.filter(r => !r.error);
+    const routedRuns = ok.filter(r => r.routed).length;
+    // Che do co router ma khong luot nao duoc dinh tuyen: chua kiem chung gi ca (I10)
+    status[mode] = data.results[mode].status === 'Đã chạy' && mode !== 'off' && !routedRuns
+      ? 'chưa kiểm chứng (0 lượt được định tuyến)' : data.results[mode].status;
     const live = runs.filter(r => r.suite === 'live');
     const verify = ok.filter(r => r.suite === 'verify');
     const usage = ok.flatMap(r => r.usage);
@@ -125,15 +137,45 @@ function writeReport(data) {
       const label = r.route?.label || '(trống)';
       labels[label] = (labels[label] || 0) + 1;
     }
-    const cells = [mode, status, runs.length, runs.length - ok.length, rate(live, r => r.problems?.length === 0),
+    const cells = [mode, status[mode], runs.length, runs.length - ok.length,
+      mode === 'off' ? '—' : rate(ok, r => r.routed), rate(live, r => r.problems?.length === 0),
       rate(verify, r => r.draftJudge.moneyError), rate(verify, r => r.finalJudge.moneyError),
-      `${sum('input') ?? '—'} / ${sum('output') ?? '—'}`, sum('usd')?.toFixed(6) ?? '—',
+      // Loi ngoai pham vi so tien (Codex review cuoi, I8)
+      rate(verify.filter(r => r.noDiscount), r => r.finalJudge.discount),
+      rate(verify.filter(r => r.noVnd), r => r.finalJudge.vnd),
+      `${sum('input') ?? '—'} (${sum('cached') ?? '—'}) / ${sum('output') ?? '—'}`, sum('usd')?.toFixed(6) ?? '—',
       runs.length ? Math.round(runs.reduce((s, r) => s + r.ms, 0) / runs.length) : '—',
       mode === 'off' ? '—' : rate(ok, r => !r.route || r.route.fallback), rate(ok, r => r.routeEscalated),
       Object.entries(labels).map(([k, n]) => `${k} (${n})`).join(', ') || '—'];
     lines.push('| ' + cells.join(' | ') + ' |');
   }
-  lines.push('', 'Theo mục 5.5, chỉ cân nhắc bật router mặc định khi số câu đạt giảm tối đa một câu so với off và tỷ lệ sai số tiền không tăng.', '');
+
+  // So theo cap voi off: chi cac (cau, lan lap) hoan tat o CA HAI che do, de mot
+  // che do loi khong lam dep so lieu (Codex review cuoi, I9)
+  if (data.results.off) {
+    const key = r => `${r.id}#${r.repeat}`;
+    const offOk = new Map(data.results.off.runs.filter(r => !r.error).map(r => [key(r), r]));
+    lines.push('', '## So sánh theo cặp với `off`', '',
+      'Chỉ tính các cặp (câu, lần lặp) hoàn tất ở cả hai chế độ. Có lượt lỗi ở bất kỳ phía nào thì kết luận ghi "chưa kết luận".', '',
+      '| Chế độ | Cặp hoàn tất / dự kiến | Đạt eval-live (off → chế độ) | Sai tiền cuối (off → chế độ) | Kết luận theo tiêu chí 5.5 |',
+      '|---|---|---|---|---|');
+    for (const [mode, { runs }] of Object.entries(data.results)) {
+      if (mode === 'off') continue;
+      const pairs = runs.filter(r => !r.error && offOk.has(key(r))).map(r => [offOk.get(key(r)), r]);
+      const expected = Math.max(runs.length, data.results.off.runs.length);
+      const livePairs = pairs.filter(([a]) => a.suite === 'live');
+      const verPairs = pairs.filter(([a]) => a.suite === 'verify');
+      const passOff = livePairs.filter(([a]) => a.problems?.length === 0).length;
+      const passMode = livePairs.filter(([, b]) => b.problems?.length === 0).length;
+      const errOff = verPairs.filter(([a]) => a.finalJudge.moneyError).length;
+      const errMode = verPairs.filter(([, b]) => b.finalJudge.moneyError).length;
+      const complete = pairs.length === expected && expected > 0 && !status[mode].startsWith('chưa');
+      const verdict = !complete ? 'chưa kết luận'
+        : (passOff - passMode <= 1 && errMode <= errOff ? 'đạt' : 'không đạt');
+      lines.push(`| ${mode} | ${pairs.length}/${expected} | ${passOff} → ${passMode} / ${livePairs.length} | ${errOff} → ${errMode} / ${verPairs.length} | ${verdict} |`);
+    }
+  }
+  lines.push('', 'Theo mục 5.5, chỉ cân nhắc bật router mặc định khi số câu đạt giảm tối đa một câu so với off và tỷ lệ sai số tiền không tăng, trên cùng các cặp câu.', '');
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output + '.json', JSON.stringify(data, null, 2) + '\n');
   fs.writeFileSync(output + '.md', lines.join('\n'));
@@ -143,7 +185,14 @@ async function main() {
   const args = process.argv.slice(2);
   const opts = options(args);
   const data = { startedAt: new Date().toISOString(), args, options: opts, results: {} };
-  const available = fs.existsSync(path.join(__dirname, '../chat/shared/router.js'));
+  // Router phai nap duoc model VA thuc su cat cong cu cho mot cau doi chung, neu
+  // khong tools/full chi la off doi ten (Codex review cuoi, I10)
+  let available = false;
+  try {
+    const r = require('../chat/shared/router');
+    const probe = r.route('how do I top up my wallet', { hasHistory: false });
+    available = !!r.classify('hi') && !probe.fallback && probe.tools.length < 12;
+  } catch { available = false; }
   for (const mode of opts.modes) {
     const status = mode !== 'off' && !available ? 'router unavailable' : 'Chưa chạy';
     data.results[mode] = { status, runs: [] };
@@ -189,4 +238,7 @@ async function main() {
   }
 }
 
-main().catch(e => { console.error(e.message); process.exitCode = 1; });
+if (require.main === module) main().catch(e => { console.error(e.message); process.exitCode = 1; });
+
+// Cho kiem thu bao cao bang du lieu gia lap (khong goi OpenAI)
+module.exports = { writeReport, output };
