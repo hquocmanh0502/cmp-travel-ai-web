@@ -88,7 +88,7 @@ Xem [mã truy xuất](backend/chat/shared/retrieval.js).
 Sở thích ít được nhắc lại sẽ giảm trọng số. Khách có thể xem hoặc xóa các mục đã nhớ qua `/api/chatbot/memory`.
 Xem [mã xử lý bộ nhớ](backend/chat/shared/memory.js).
 
-**Bộ định tuyến ML.** Một mô hình phân loại ý định tự huấn luyện (TF-IDF n-gram từ và ký tự + SVM tuyến tính, scikit-learn, xuất JSON, suy luận trong Node khoảng 0,1 ms) đoán câu hỏi thuộc 1 trong 12 nhóm và chỉ gửi cho GPT công cụ của nhóm đó. Đạt 77,8% trên 32 câu hỏi thật của người dùng (luật từ khoá: 48,1%) và giảm khoảng 35% prompt mỗi lần gọi model. Không chắc chắn, câu tiếp nối hoặc câu hai ý thì đi đường lui với đủ công cụ. Bật bằng `CHAT_ROUTER=tools|full` (mặc định `off`). Tập huấn luyện 720 câu do LLM sinh; xem [backend/ml/router/data/README.md](backend/ml/router/data/README.md) và [báo cáo](backend/reports/chat-router-eval.md).
+**Bộ định tuyến ML.** Một mô hình phân loại ý định tự huấn luyện (TF-IDF n-gram từ và ký tự + SVM tuyến tính, scikit-learn, xuất JSON, suy luận trong Node khoảng 0,1 ms) đoán câu hỏi thuộc 1 trong 12 nhóm và chỉ gửi cho GPT công cụ của nhóm đó. Đạt 77,8% (21/27 câu được chấm trong 32 câu hỏi thật; luật từ khoá: 48,1%). Ước tính giảm 22–38% phần prompt hệ thống + mô tả công cụ ở lần gọi đầu; chi phí thật chưa đo. Không chắc chắn, câu tiếp nối hoặc câu hai ý thì đi đường lui với đủ công cụ. Bật bằng `CHAT_ROUTER=tools|full` (mặc định `off`). Tập huấn luyện 720 câu do LLM sinh; xem [backend/ml/router/data/README.md](backend/ml/router/data/README.md) và [báo cáo](backend/reports/chat-router-eval.md).
 
 ### Booking, ví CMP và hoàn tiền
 

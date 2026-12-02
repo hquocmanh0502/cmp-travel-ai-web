@@ -106,9 +106,14 @@ def report(model, results, sets, probabilities, n_context, n_folds, c):
     lines = ["# Đánh giá bộ định tuyến chatbot", "", "## 1. Phân loại ý định", "",
              f"> Sinh bởi \x60python backend/ml/router/train.py\x60 lúc {model['trainedAt']}.",
              f"> Tập huấn luyện gồm {len(sets[0][1])} câu do LLM sinh. Mỗi câu được dự đoán một lần "
-             f"ngoài fold trong {n_folds} fold phân tầng. Hai tập kiểm tra được giữ riêng.",
+             f"ngoài fold trong {n_folds} fold phân tầng. Hai tập kiểm tra không tham gia huấn luyện, chọn C hay chọn ngưỡng.",
              f"> Chấm {len(sets[1][1])} câu thật và {len(sets[2][1])} câu viết tay. "
              f"Loại {n_context} câu thật mang nhãn \x60context\x60 khỏi cả hai chỉ số.", "",
+             "**Giới hạn phương pháp (cần nêu khi trình bày):**",
+             "- Người viết tập huấn luyện đã nhìn thấy các câu kiểm tra. \x60check_data.py\x60 chỉ chặn câu trùng hoặc gần trùng (Jaccard 3-gram ký tự ≥ 0,6), không chặn được việc diễn đạt cùng ý.",
+             "- Bảng nhãn → công cụ (\x60labels.json\x60) đã được mở rộng **sau khi xem lỗi trên chính các tập kiểm tra này**. Vì vậy chỉ số \"câu được định tuyến có đủ công cụ\" trên các tập này là kết quả sau chỉnh, không phải ước lượng độc lập cho khách mới.",
+             "- Tập thật nhỏ (27 câu được chấm) và không có câu nào mang nhãn chính \x60price\x60, \x60refund\x60, \x60my_bookings\x60, \x60travel_knowledge\x60.",
+             "- Cần một tập hội thoại mới, gán nhãn sau khi đã đóng băng mô hình và cấu hình, để có ước lượng độc lập.", "",
              "Macro-F1 lấy trung bình trên 12 nhãn, tính 0 cho nhãn thiếu.", ""]
     table = ["| Mô hình | Tập sinh (accuracy / macro-F1) | Tập thật | Tập viết tay |",
              "|---|---:|---:|---:|"]

@@ -2,9 +2,15 @@
 
 ## 1. Phân loại ý định
 
-> Sinh bởi `python backend/ml/router/train.py` lúc 2026-12-02T04:33:15.859246+00:00.
-> Tập huấn luyện gồm 720 câu do LLM sinh. Mỗi câu được dự đoán một lần ngoài fold trong 5 fold phân tầng. Hai tập kiểm tra được giữ riêng.
+> Sinh bởi `python backend/ml/router/train.py` lúc 2026-12-02T05:41:01.531278+00:00.
+> Tập huấn luyện gồm 720 câu do LLM sinh. Mỗi câu được dự đoán một lần ngoài fold trong 5 fold phân tầng. Hai tập kiểm tra không tham gia huấn luyện, chọn C hay chọn ngưỡng.
 > Chấm 27 câu thật và 56 câu viết tay. Loại 5 câu thật mang nhãn `context` khỏi cả hai chỉ số.
+
+**Giới hạn phương pháp (cần nêu khi trình bày):**
+- Người viết tập huấn luyện đã nhìn thấy các câu kiểm tra. `check_data.py` chỉ chặn câu trùng hoặc gần trùng (Jaccard 3-gram ký tự ≥ 0,6), không chặn được việc diễn đạt cùng ý.
+- Bảng nhãn → công cụ (`labels.json`) đã được mở rộng **sau khi xem lỗi trên chính các tập kiểm tra này**. Vì vậy chỉ số "câu được định tuyến có đủ công cụ" trên các tập này là kết quả sau chỉnh, không phải ước lượng độc lập cho khách mới.
+- Tập thật nhỏ (27 câu được chấm) và không có câu nào mang nhãn chính `price`, `refund`, `my_bookings`, `travel_knowledge`.
+- Cần một tập hội thoại mới, gán nhãn sau khi đã đóng băng mô hình và cấu hình, để có ước lượng độc lập.
 
 Macro-F1 lấy trung bình trên 12 nhãn, tính 0 cho nhãn thiếu.
 
