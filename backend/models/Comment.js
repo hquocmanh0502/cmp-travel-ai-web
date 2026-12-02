@@ -81,7 +81,8 @@ const commentSchema = new mongoose.Schema({
       accommodation: Number,
       food: Number,
       activities: Number,
-      transportation: Number
+      transportation: Number,
+      valueForMoney: Number // mo hinh A (services/reviewAspects.js): 1 khen, 0 trung tinh, -1 che
     }
   },
   

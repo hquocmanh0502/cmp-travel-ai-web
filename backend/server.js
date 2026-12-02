@@ -68,6 +68,7 @@ app.use('/api/admin/reviews', require('./routes/admin-reviews-new'));
 app.use('/api/admin/hotels', adminHotelsRoutes);
 app.use('/api/admin/spam-replies', adminSpamRoutes);
 app.use('/api/admin/revenue', require('./routes/revenue'));
+app.use('/api/admin/ml', require('./routes/admin-ml'));
 app.use('/api/admin', tourGuidesRoutes); // Tour Guides routes
 
 // Generic admin routes (must be AFTER specific ones)

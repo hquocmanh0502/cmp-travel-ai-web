@@ -158,6 +158,73 @@ test('B: thieu model.json thi assign tra null; NO_BOOKING co ten', () => {
   seg.loadModel();
 });
 
+// ------------------------------------------------------------- API: tong hop cho dashboard
+const fakeAnalyze = text => ({ aspects: JSON.parse(text) });
+const cmt = (id, tour, rating, aspects) => ({ _id: id, tourId: tour, tourName: `Tour ${tour}`, rating, text: JSON.stringify(aspects) });
+
+test('insights: heatmap, negativeShare, tour khong co danh gia thi khong co', () => {
+  const { reviewInsights } = require('../services/mlInsights');
+  const out = reviewInsights([
+    cmt('c1', 't1', 4, { food: { polarity: 'positive', confidence: 0.9 } }),
+    cmt('c2', 't1', 2, { food: { polarity: 'negative', confidence: 0.9 }, guide: { polarity: 'neutral', confidence: 0.8 } }),
+    cmt('c3', 't1', 3, { food: { polarity: 'negative', confidence: 0.9 } }),
+    cmt('c4', 't2', 5, {}),
+  ], fakeAnalyze);
+  assert.deepStrictEqual(out.heatmap.map(h => h.tourId).sort(), ['t1', 't2']);
+  const t1 = out.heatmap.find(h => h.tourId === 't1');
+  assert.strictEqual(t1.total, 3);
+  assert.deepStrictEqual(t1.aspects.food, { positive: 1, neutral: 0, negative: 2, negativeShare: 2 / 3 });
+  assert.deepStrictEqual(t1.aspects.guide, { positive: 0, neutral: 1, negative: 0, negativeShare: 0 });
+  assert.strictEqual(out.topComplaints[0].aspect, 'food');
+  assert.strictEqual(out.topComplaints[0].negative, 2);
+  assert.ok(!out.heatmap.some(h => h.tourId === 't3'));
+});
+
+test('insights: mau thuan sao <-> khia canh, nguong confidence 0.6', () => {
+  const { reviewInsights } = require('../services/mlInsights');
+  const out = reviewInsights([
+    cmt('hi', 't1', 5, { food: { polarity: 'negative', confidence: 0.7 } }),
+    cmt('lo', 't1', 5, { food: { polarity: 'negative', confidence: 0.5 } }),
+    cmt('bad', 't1', 1, { guide: { polarity: 'positive', confidence: 0.8 } }),
+    cmt('mid', 't1', 3, { guide: { polarity: 'negative', confidence: 0.9 } }),
+  ], fakeAnalyze);
+  assert.deepStrictEqual(out.contradictions.map(c => c.commentId).sort(), ['bad', 'hi']);
+  const hi = out.contradictions.find(c => c.commentId === 'hi');
+  assert.deepStrictEqual({ ...hi, text: undefined }, { commentId: 'hi', tourName: 'Tour t1', rating: 5, aspect: 'food', polarity: 'negative', confidence: 0.7, text: undefined });
+});
+
+test('segments: revenueShare cong lai = 1, "Chua dat tour" = 0', () => {
+  const { segmentSummary } = require('../services/mlInsights');
+  const f = (r, fr, m) => ({ recencyDays: r, frequency: fr, monetary: m, avgSpend: m / fr, cancelRate: 0 });
+  const out = segmentSummary([
+    { _id: 'u1', fullName: 'A', email: 'a@x', features: f(10, 5, 50000), assigned: { name: 'VIP trung thành', action: 'x' } },
+    { _id: 'u2', fullName: 'B', email: 'b@x', features: f(20, 6, 30000), assigned: { name: 'VIP trung thành', action: 'x' } },
+    { _id: 'u3', fullName: 'C', email: 'c@x', features: f(300, 1, 3000), assigned: { name: 'Mua một lần', action: 'y' } },
+    { _id: 'u4', fullName: 'D', email: 'd@x', features: null, assigned: null },
+  ]);
+  const total = out.segments.reduce((s, g) => s + g.revenueShare, 0);
+  assert.ok(Math.abs(total - 1) < 1e-9, String(total));
+  const none = out.segments.find(g => g.name === 'Chưa đặt tour');
+  assert.strictEqual(none.revenueShare, 0);
+  assert.strictEqual(none.count, 1);
+  const vip = out.segments.find(g => g.name === 'VIP trung thành');
+  assert.deepStrictEqual({ count: vip.count, avg: vip.avg }, { count: 2, avg: { recencyDays: 15, frequency: 5.5, monetary: 40000 } });
+  assert.strictEqual(out.points.length, 3);
+  assert.deepStrictEqual(out.members['Mua một lần'].map(m => m.userId), ['u3']);
+});
+
+test('comment: aiAnalysis.aspectSentiments giu du 6 khia canh (ca valueForMoney)', () => {
+  const Comment = require('../models/Comment');
+  const { analyze, toAspectScores } = require('../services/reviewAspects');
+  const c = new Comment({ content: { text: 'x', rating: 5 } });
+  c.set('aiAnalysis.aspectSentiments', toAspectScores(analyze('Great value for money, totally worth the price.')));
+  assert.strictEqual(c.aiAnalysis.aspectSentiments.valueForMoney, 1);
+  for (const a of ASPECTS) {
+    c.set(`aiAnalysis.aspectSentiments.${a}`, -1);
+    assert.strictEqual(c.aiAnalysis.aspectSentiments[a], -1, a);
+  }
+});
+
 (async () => {
   let pass = 0;
   for (const [name, fn] of cases) {
