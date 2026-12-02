@@ -24,10 +24,15 @@ const ChatState = Annotation.Root({
   page: Annotation({ reducer: last, default: () => null }),
   pageTour: Annotation({ reducer: last, default: () => null }),
   verifyAttempts: Annotation({ reducer: last, default: () => 0 }),
-  verified: Annotation({ reducer: last, default: () => null }) // { ok, unsupported: [], retry }
+  verified: Annotation({ reducer: last, default: () => null }), // { ok, unsupported: [], retry }
+  // Quyet dinh cua bo dinh tuyen ML cho luot nay (chat/shared/router.js):
+  // { label, confidence, fallback, reason, tools, model } | null (tat / loi)
+  route: Annotation({ reducer: last, default: () => null }),
+  // verify bat viet lai -> bo dinh tuyen, mo du cong cu + model mac dinh
+  routeEscalated: Annotation({ reducer: last, default: () => false })
 });
 
 /** Gia tri dau moi luot (truyen cung cau hoi moi khi dung checkpointer). */
-const TURN_RESET = { toolRounds: 0, verifyAttempts: 0, verified: null, cards: null };
+const TURN_RESET = { toolRounds: 0, verifyAttempts: 0, verified: null, cards: null, route: null, routeEscalated: false };
 
 module.exports = { ChatState, TURN_RESET };
