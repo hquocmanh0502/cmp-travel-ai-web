@@ -1,0 +1,22 @@
+{
+  "labels": ["search_tours", "tour_info", "departures", "price", "plan_trip", "refund", "my_bookings", "travel_knowledge", "hotel_guide", "site_help", "blog", "chitchat"],
+  "tools": {
+    "search_tours": ["search_tours", "get_tour"],
+    "tour_info": ["get_tour", "search_knowledge"],
+    "departures": ["get_departures", "get_tour"],
+    "price": ["quote_price", "get_departures", "get_tour"],
+    "plan_trip": ["plan_trip", "search_tours", "get_tour"],
+    "refund": ["refund_policy", "my_bookings"],
+    "my_bookings": ["my_bookings"],
+    "travel_knowledge": ["search_knowledge", "get_tour"],
+    "hotel_guide": ["get_hotel_options", "get_guide_options", "get_tour"],
+    "site_help": ["site_help"],
+    "blog": ["search_blog"],
+    "chitchat": ["site_help"]
+  },
+  "models": {
+    "search_tours": "gpt-4o", "tour_info": "gpt-4o", "departures": "gpt-4o", "price": "gpt-4o",
+    "plan_trip": "gpt-4o", "refund": "gpt-4o", "my_bookings": "gpt-4o", "travel_knowledge": "gpt-4o",
+    "hotel_guide": "gpt-4o", "site_help": "gpt-4o", "blog": "gpt-4o", "chitchat": "gpt-4o"
+  }
+}

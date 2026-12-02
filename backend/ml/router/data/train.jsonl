@@ -1,0 +1,60 @@
+{"text": "Do you have any beach tours in Asia?", "label": "search_tours", "lang": "en", "source": "llm"}
+{"text": "Có tour nào ở Nhật không?", "label": "search_tours", "lang": "vi", "source": "llm"}
+{"text": "tour bien duoi 5 ngay co ko", "label": "search_tours", "lang": "vi", "source": "llm"}
+{"text": "Show me tours in Europe under $4,000", "label": "search_tours", "lang": "en", "source": "llm"}
+{"text": "Gợi ý vài tour văn hoá cho người lớn tuổi", "label": "search_tours", "lang": "vi", "source": "llm"}
+{"text": "Does the Florence tour include entrance tickets to the museums?", "label": "tour_info", "lang": "en", "source": "llm"}
+{"text": "Lịch trình tour Lauterbrunnen từng ngày thế nào?", "label": "tour_info", "lang": "vi", "source": "llm"}
+{"text": "tour paris co bao gom ve may bay ko", "label": "tour_info", "lang": "vi", "source": "llm"}
+{"text": "How physically demanding is the Santorini tour?", "label": "tour_info", "lang": "en", "source": "llm"}
+{"text": "Tour Kyoto có phù hợp trẻ em 5 tuổi không?", "label": "tour_info", "lang": "vi", "source": "llm"}
+{"text": "Which dates can I join the Barcelona tour next month?", "label": "departures", "lang": "en", "source": "llm"}
+{"text": "Tour Lisbon tuần đầu tháng 2 còn chỗ không bạn?", "label": "departures", "lang": "vi", "source": "llm"}
+{"text": "lich khoi hanh tour rome thang 3", "label": "departures", "lang": "vi", "source": "llm"}
+{"text": "When is the next departure for the Maldives tour?", "label": "departures", "lang": "en", "source": "llm"}
+{"text": "Tour Tokyo còn bao nhiêu ghế ngày 15?", "label": "departures", "lang": "vi", "source": "llm"}
+{"text": "How much is the Paris tour for 2 adults?", "label": "price", "lang": "en", "source": "llm"}
+{"text": "Cho mình hỏi giá tour Osaka cho 3 người lớn", "label": "price", "lang": "vi", "source": "llm"}
+{"text": "gia tour bangkok 2 nguoi lon 1 tre em bn", "label": "price", "lang": "vi", "source": "llm"}
+{"text": "What's the total for 3 adults and a 6-year-old on the Rome tour?", "label": "price", "lang": "en", "source": "llm"}
+{"text": "Em bé 1 tuổi đi tour Barcelona có mất tiền không?", "label": "price", "lang": "vi", "source": "llm"}
+{"text": "I have 10 days and $9,000 per person, we love beaches. Where should we go?", "label": "plan_trip", "lang": "en", "source": "llm"}
+{"text": "Gợi ý chuyến đi 7 ngày, ngân sách 6000 đô mỗi người, thích ẩm thực", "label": "plan_trip", "lang": "vi", "source": "llm"}
+{"text": "muon di 2 nuoc trong 12 ngay, thich lich su", "label": "plan_trip", "lang": "vi", "source": "llm"}
+{"text": "Can you combine Paris with another city for a two-week trip?", "label": "plan_trip", "lang": "en", "source": "llm"}
+{"text": "Mình thích Maldives nhưng muốn ghép thêm một nơi có di tích lịch sử", "label": "plan_trip", "lang": "vi", "source": "llm"}
+{"text": "Can I get a full refund if I cancel a month ahead?", "label": "refund", "lang": "en", "source": "llm"}
+{"text": "Lỡ có việc phải huỷ sát ngày thì có mất hết tiền không?", "label": "refund", "lang": "vi", "source": "llm"}
+{"text": "huy tour dc hoan tien ko", "label": "refund", "lang": "vi", "source": "llm"}
+{"text": "What is your cancellation policy?", "label": "refund", "lang": "en", "source": "llm"}
+{"text": "Tôi muốn huỷ đơn, tiền có về ví không?", "label": "refund", "lang": "vi", "source": "llm"}
+{"text": "Can you list the trips I have booked?", "label": "my_bookings", "lang": "en", "source": "llm"}
+{"text": "Đơn đặt tour của tôi đâu rồi?", "label": "my_bookings", "lang": "vi", "source": "llm"}
+{"text": "xem lich su dat tour cua toi", "label": "my_bookings", "lang": "vi", "source": "llm"}
+{"text": "Is my Rome booking confirmed?", "label": "my_bookings", "lang": "en", "source": "llm"}
+{"text": "Tôi đã thanh toán tour Paris chưa?", "label": "my_bookings", "lang": "vi", "source": "llm"}
+{"text": "What are the must-eat dishes in Lisbon?", "label": "travel_knowledge", "lang": "en", "source": "llm"}
+{"text": "Khi nào nên đi Maldives?", "label": "travel_knowledge", "lang": "vi", "source": "llm"}
+{"text": "o tokyo nen mua qua gi", "label": "travel_knowledge", "lang": "vi", "source": "llm"}
+{"text": "Do I need a visa to visit Japan?", "label": "travel_knowledge", "lang": "en", "source": "llm"}
+{"text": "Thời tiết ở Santorini tháng 12 thế nào?", "label": "travel_knowledge", "lang": "vi", "source": "llm"}
+{"text": "Which hotel should I choose for the Paris tour?", "label": "hotel_guide", "lang": "en", "source": "llm"}
+{"text": "Gói khách sạn cao cấp của tour Munich khác gì gói tiêu chuẩn?", "label": "hotel_guide", "lang": "vi", "source": "llm"}
+{"text": "huong dan vien nao tot cho tour kyoto", "label": "hotel_guide", "lang": "vi", "source": "llm"}
+{"text": "Which tour guide speaks Vietnamese?", "label": "hotel_guide", "lang": "en", "source": "llm"}
+{"text": "Nhà có 2 người lớn 1 bé thì nên lấy hạng khách sạn nào?", "label": "hotel_guide", "lang": "vi", "source": "llm"}
+{"text": "How do I add money to my wallet?", "label": "site_help", "lang": "en", "source": "llm"}
+{"text": "Mình có thể trả tiền tour bằng chuyển khoản ngân hàng không?", "label": "site_help", "lang": "vi", "source": "llm"}
+{"text": "cach dung smart tour", "label": "site_help", "lang": "vi", "source": "llm"}
+{"text": "How can I contact CMP Travel?", "label": "site_help", "lang": "en", "source": "llm"}
+{"text": "Trang gallery ở đâu?", "label": "site_help", "lang": "vi", "source": "llm"}
+{"text": "Any articles on your blog about travelling in Italy?", "label": "blog", "lang": "en", "source": "llm"}
+{"text": "Có bài viết nào về Maldives không?", "label": "blog", "lang": "vi", "source": "llm"}
+{"text": "doc blog ve am thuc chau au o dau", "label": "blog", "lang": "vi", "source": "llm"}
+{"text": "Where can I read more about Amsterdam in your blog?", "label": "blog", "lang": "en", "source": "llm"}
+{"text": "Blog có bài kinh nghiệm đi Thái Lan không?", "label": "blog", "lang": "vi", "source": "llm"}
+{"text": "Hi there, are you a real person or a bot?", "label": "chitchat", "lang": "en", "source": "llm"}
+{"text": "Xin chào", "label": "chitchat", "lang": "vi", "source": "llm"}
+{"text": "ban la ai vay", "label": "chitchat", "lang": "vi", "source": "llm"}
+{"text": "Can you help me with my math homework?", "label": "chitchat", "lang": "en", "source": "llm"}
+{"text": "Bạn nói được mấy thứ tiếng?", "label": "chitchat", "lang": "vi", "source": "llm"}

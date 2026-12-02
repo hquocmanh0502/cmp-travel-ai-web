@@ -1,0 +1,32 @@
+{"text": "i love maldives so much, but i also want to visit other place like paris", "label": "plan_trip", "lang": "en", "source": "real"}
+{"text": "tell me detail of maldives tour", "label": "tour_info", "lang": "en", "source": "real"}
+{"text": "hello ?", "label": "chitchat", "lang": "en", "source": "real"}
+{"text": "i love maldives", "label": "search_tours", "lang": "en", "source": "real"}
+{"text": "help me i want to book", "label": "context", "lang": "en", "source": "real"}
+{"text": "but i want to visit historical place, and other food place", "label": "context", "lang": "en", "source": "real"}
+{"text": "maldives where in my tour ?", "label": "context", "lang": "en", "source": "real"}
+{"text": "adjust for me pls", "label": "context", "lang": "en", "source": "real"}
+{"text": "hello who are you", "label": "chitchat", "lang": "en", "source": "real"}
+{"text": "LLM model ?", "label": "chitchat", "lang": "en", "source": "real"}
+{"text": "i love phuket but i dont like traveling only 1 tours, you know ?", "label": "plan_trip", "lang": "en", "source": "real"}
+{"text": "maldives", "label": "context", "lang": "en", "source": "real"}
+{"text": "Show me the available dates to book the Maldives tour", "label": "departures", "lang": "en", "source": "real"}
+{"text": "how to add money to this account", "label": "site_help", "lang": "en", "source": "real"}
+{"text": "how to use smart tour", "label": "site_help", "lang": "en", "source": "real"}
+{"text": "how to get to gallery", "label": "site_help", "lang": "en", "source": "real"}
+{"text": "where i can read more about maldives in blog", "label": "blog", "lang": "en", "source": "real"}
+{"text": "tell me about cmp", "label": "site_help", "lang": "en", "source": "real"}
+{"text": "tell me about contact", "label": "site_help", "lang": "en", "source": "real"}
+{"text": "how to get to blog", "label": "site_help", "lang": "en", "source": "real"}
+{"text": "which tour i love most?", "label": "chitchat", "lang": "en", "source": "real"}
+{"text": "how to add money to this acc", "label": "site_help", "lang": "en", "source": "real"}
+{"text": "how can i contact to cmp", "label": "site_help", "lang": "en", "source": "real"}
+{"text": "how many language you can talk to me?", "label": "chitchat", "lang": "en", "source": "real"}
+{"text": "bạn có biết đây là ngôn ngữ gì k ?", "label": "chitchat", "lang": "vi", "source": "real"}
+{"text": "tour này nên chọn khách sạn nào ?", "label": "hotel_guide", "lang": "vi", "source": "real"}
+{"text": "vậy chọn guide nào ok cho tour", "label": "hotel_guide", "lang": "vi", "source": "real"}
+{"text": "i want to visit maldives and want to come to a historical place", "label": "plan_trip", "lang": "en", "source": "real"}
+{"text": "tell me about maldives", "label": "tour_info", "lang": "en", "source": "real"}
+{"text": "which tour guide suitable for this tour ?", "label": "hotel_guide", "lang": "en", "source": "real"}
+{"text": "tell me about phuket", "label": "tour_info", "lang": "en", "source": "real"}
+{"text": "i love maldives but i lovehistory", "label": "plan_trip", "lang": "en", "source": "real"}

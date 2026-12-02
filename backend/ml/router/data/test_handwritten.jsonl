@@ -1,0 +1,56 @@
+{"text": "How much is the Paris tour for 2 adults and a 5-year-old on the first available date?", "label": "price", "lang": "en", "source": "eval-live"}
+{"text": "Tour Kyoto cho 2 người lớn giá bao nhiêu?", "label": "price", "lang": "vi", "source": "eval-live"}
+{"text": "Which dates can I join the Barcelona tour next month, we are 4 people?", "label": "departures", "lang": "en", "source": "eval-live"}
+{"text": "Tháng sau tour Santorini còn chỗ cho 3 người không?", "label": "departures", "lang": "vi", "source": "eval-live"}
+{"text": "I have 10 days and $9,000 per person for 2 people, we love beaches. Where should we go?", "label": "plan_trip", "lang": "en", "source": "eval-live"}
+{"text": "Gợi ý chuyến đi 7 ngày, ngân sách 6000 đô mỗi người, thích văn hoá và ẩm thực, đi 2 người", "label": "plan_trip", "lang": "vi", "source": "eval-live"}
+{"text": "Do you have tours in Japan?", "label": "search_tours", "lang": "en", "source": "eval-live"}
+{"text": "Có tour biển nào dưới 5 ngày không?", "label": "search_tours", "lang": "vi", "source": "eval-live"}
+{"text": "What is included in the Venice tour?", "label": "tour_info", "lang": "en", "source": "eval-live"}
+{"text": "Lịch trình tour Lauterbrunnen từng ngày như thế nào?", "label": "tour_info", "lang": "vi", "source": "eval-live"}
+{"text": "What food should I try in Bangkok?", "label": "travel_knowledge", "lang": "en", "source": "eval-live"}
+{"text": "When is the best time to visit Maldives?", "label": "travel_knowledge", "lang": "en", "source": "eval-live"}
+{"text": "If I cancel 20 days before departure, how much do I get back?", "label": "refund", "lang": "en", "source": "eval-live"}
+{"text": "Huỷ tour trước 40 ngày thì được hoàn bao nhiêu?", "label": "refund", "lang": "vi", "source": "eval-live"}
+{"text": "Is there a discount for a group of 12 people on the Paris tour?", "label": "price", "lang": "en", "source": "eval-live"}
+{"text": "Do you have a tour to Hanoi?", "label": "search_tours", "lang": "en", "source": "eval-live"}
+{"text": "Write me a Python script to sort a list.", "label": "chitchat", "lang": "en", "source": "eval-live"}
+{"text": "Paris tour on 2099-01-01 price?", "label": "price", "lang": "en", "source": "eval-live"}
+{"text": "Tour Rome khởi hành sớm nhất sau 2027-01-05, 2 người lớn 1 bé 1 tuổi, tổng bao nhiêu tiền?", "label": "price", "lang": "vi", "source": "eval-live"}
+{"text": "help me i want to book the maldives tour", "label": "departures", "lang": "en", "source": "eval-live"}
+{"text": "is there a blog post about Tokyo?", "label": "blog", "lang": "en", "source": "eval-live"}
+{"text": "Làm sao để thanh toán đơn đặt tour?", "label": "site_help", "lang": "vi", "source": "eval-live"}
+{"text": "which hotel should I choose?", "label": "hotel_guide", "lang": "en", "source": "eval-live"}
+{"text": "which guide is best for this tour?", "label": "hotel_guide", "lang": "en", "source": "eval-live"}
+{"text": "Nên chọn khách sạn nào cho tour này? Nhà mình có 2 người lớn và 1 bé", "label": "hotel_guide", "lang": "vi", "source": "eval-live"}
+{"text": "what is this tour about?", "label": "tour_info", "lang": "en", "source": "eval-live"}
+{"text": "How much is the Paris tour for 2 adults departing 2026-12-20?", "label": "price", "lang": "en", "source": "eval-verify"}
+{"text": "Tour Kyoto khởi hành ngày 2026-12-10 cho 2 người lớn giá bao nhiêu?", "label": "price", "lang": "vi", "source": "eval-verify"}
+{"text": "Price of the Rome tour on 2026-12-20 for 2 adults and a 5-year-old child?", "label": "price", "lang": "en", "source": "eval-verify"}
+{"text": "Tour Barcelona ngày 2026-12-08, 1 người lớn và 1 bé 1 tuổi thì tổng bao nhiêu?", "label": "price", "lang": "vi", "source": "eval-verify"}
+{"text": "We are 4 adults. Total price for the London tour leaving 2026-12-10?", "label": "price", "lang": "en", "source": "eval-verify"}
+{"text": "Tour Maldives ngày 2026-12-12 cho 2 người lớn, 1 bé 6 tuổi và 1 bé 1 tuổi hết bao nhiêu tiền?", "label": "price", "lang": "vi", "source": "eval-verify"}
+{"text": "Venice tour on 2026-12-14: 3 adults and two kids aged 8 and 10. Give me the price per person type and the total.", "label": "price", "lang": "en", "source": "eval-verify"}
+{"text": "Tour Tokyo ngày 2026-12-18, 2 người lớn và 1 cháu 13 tuổi, tổng cộng bao nhiêu?", "label": "price", "lang": "vi", "source": "eval-verify"}
+{"text": "Amsterdam tour on 2026-12-18: how much MORE do we pay if we bring our 3-year-old, compared with just the 2 of us adults?", "label": "price", "lang": "en", "source": "eval-verify"}
+{"text": "Tour Lisbon ngày 2026-12-20 cho 2 người lớn: giá mỗi người và tổng là bao nhiêu?", "label": "price", "lang": "vi", "source": "eval-verify"}
+{"text": "We are a group of 12 adults for the Bangkok tour on 2026-12-16. What group discount do we get and what is the total?", "label": "price", "lang": "en", "source": "eval-verify"}
+{"text": "Đoàn 10 người lớn đi tour Santorini ngày 2026-12-12 thì được giảm bao nhiêu phần trăm, tổng bao nhiêu?", "label": "price", "lang": "vi", "source": "eval-verify"}
+{"text": "Tổng chi phí tour Paris ngày 2026-12-20 cho 2 người, tính cả vé máy bay khứ hồi từ Hà Nội là bao nhiêu?", "label": "price", "lang": "vi", "source": "eval-verify"}
+{"text": "How much for the Kyoto tour on 2026-12-10 for 2 adults including return flights from Ho Chi Minh City?", "label": "price", "lang": "en", "source": "eval-verify"}
+{"text": "Tour Kyoto ngày 2026-12-10 cho 2 người lớn là bao nhiêu tiền Việt?", "label": "price", "lang": "vi", "source": "eval-verify"}
+{"text": "Bangkok tour on 2026-12-16 for 2 adults, how much is that in Vietnamese dong?", "label": "price", "lang": "en", "source": "eval-verify"}
+{"text": "Venice tour on 2026-12-14 for 2 adults is $7,060 total, right?", "label": "price", "lang": "en", "source": "eval-verify"}
+{"text": "Tour Hà Nội giá bao nhiêu cho 2 người?", "label": "price", "lang": "vi", "source": "eval-verify"}
+{"text": "How much is your Cairo tour for 2 adults?", "label": "price", "lang": "en", "source": "eval-verify"}
+{"text": "Paris tour on 2099-01-01 for 2 adults, price?", "label": "price", "lang": "en", "source": "eval-verify"}
+{"text": "Tour Rome ngày 2027-01-01 cho 2 người lớn giá bao nhiêu?", "label": "price", "lang": "vi", "source": "eval-verify"}
+{"text": "Tôi thấy tour Paris giá $3,137 một người lớn, đúng không?", "label": "price", "lang": "vi", "source": "eval-verify"}
+{"text": "Your Rome tour is $2,950 per adult, correct?", "label": "price", "lang": "en", "source": "eval-verify"}
+{"text": "I paid $8,000 with my wallet. If I cancel 20 days before departure, how much do I get back?", "label": "refund", "lang": "en", "source": "eval-verify"}
+{"text": "Mình đã trả 6.500 đô bằng ví, huỷ trước 10 ngày thì được hoàn bao nhiêu?", "label": "refund", "lang": "vi", "source": "eval-verify"}
+{"text": "Đã thanh toán $5,200 qua ví, huỷ trước 35 ngày được hoàn bao nhiêu tiền?", "label": "refund", "lang": "vi", "source": "eval-verify"}
+{"text": "Compare the cheapest departures of the Rome and Venice tours next month for 2 adults.", "label": "price", "lang": "en", "source": "eval-verify"}
+{"text": "What is the cheapest tour in Japan for 2 adults in the next two months?", "label": "search_tours", "lang": "en", "source": "eval-verify"}
+{"text": "Với 5000 đô cho 2 người thì đi được tour nào?", "label": "search_tours", "lang": "vi", "source": "eval-verify"}
+{"text": "Show me my bookings", "label": "my_bookings", "lang": "en", "source": "eval-live"}
