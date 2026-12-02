@@ -16,8 +16,9 @@ const connectDB = require('../config/db');
 const config = require('../chat/shared/configuration');
 const Comment = require('../models/Comment');
 const { rng, pick } = require('./seed-ml/random');
-const { planReviews, generateTexts } = require('./seed-ml/reviews');
-const { SEED_TAG, backup, insertRaw } = require('./seed-ml/db');
+const { planReviews, generateTexts, reviewLinks } = require('./seed-ml/reviews');
+const { SEED_TAG, SEED_BOOKINGS, backup, insertRaw } = require('./seed-ml/db');
+const { refreshTourRating } = require('../services/reviewService');
 
 const DAY = 86400000;
 const arg = (name, def) => (process.argv.find(a => a.startsWith(`--${name}=`)) || '').split('=')[1] || def;
@@ -40,7 +41,7 @@ async function main() {
   await connectDB();
   const db = mongoose.connection.db;
   const rows = await db.collection('bookings').aggregate([
-    { $match: { 'customerInfo.specialRequests': SEED_TAG, status: 'completed', checkoutDate: { $lt: new Date(NOW.getTime() - DAY) } } },
+    { $match: { ...SEED_BOOKINGS, status: 'completed', checkoutDate: { $lt: new Date(NOW.getTime() - DAY) } } },
     { $lookup: { from: 'tours', localField: 'tourId', foreignField: '_id', as: 't', pipeline: [{ $project: { name: 1, attractions: 1 } }] } },
     { $sort: { departureDate: 1, _id: 1 } }
   ]).toArray();
@@ -73,8 +74,13 @@ async function main() {
   const b = await backup(db);
   console.log('Sao lưu:', b.dir);
   // Chay lai: xoa danh gia SEED-ML cu truoc khi ghi
-  const del = await db.collection('comments').deleteMany({ 'verified.bookingId': { $regex: `^${SEED_TAG}:` } });
-  await db.collection('bookings').updateMany({ 'customerInfo.specialRequests': SEED_TAG }, { $set: { hasReviewed: false } });
+  // Chi go lien ket cua danh gia SEED-ML cu (booking co danh gia that giu nguyen)
+  const oldFilter = { 'verified.bookingId': { $regex: `^${SEED_TAG}:` } };
+  const old = await db.collection('comments').find(oldFilter, { projection: { tourId: 1 } }).toArray();
+  const del = await db.collection('comments').deleteMany(oldFilter);
+  await db.collection('bookings').updateMany({ reviewId: { $in: old.map(c => c._id) } }, { $set: { hasReviewed: false }, $unset: { reviewId: '' } });
+  // Du lieu cu (truoc khi co reviewId): booking seed co co nhung khong co lien ket
+  await db.collection('bookings').updateMany({ ...SEED_BOOKINGS, hasReviewed: true, reviewId: { $exists: false } }, { $set: { hasReviewed: false } });
 
   const r = rng(SEED + 4);
   const docs = reviews.map(s => {
@@ -90,19 +96,19 @@ async function main() {
       timestamps: { createdAt: at, updatedAt: at }
     };
   });
-  await insertRaw(Comment, docs);
-  await db.collection('bookings').updateMany(
-    { _id: { $in: reviews.map(s => new mongoose.Types.ObjectId(s.bookingId)) } },
-    { $set: { hasReviewed: true } }
-  );
-
-  // Diem trung binh tour hien tren web = trung binh tat ca danh gia cua tour
-  const avgs = await db.collection('comments').aggregate([{ $group: { _id: '$tourId', avg: { $avg: '$content.rating' }, n: { $sum: 1 } } }]).toArray();
-  for (const a of avgs) {
-    const avg = Number(a.avg.toFixed(1));
-    await db.collection('tours').updateOne({ _id: a._id }, { $set: { rating: avg, 'analytics.averageRating': avg } });
+  const inserted = await insertRaw(Comment, docs);
+  // Lien ket hai chieu nhu luong that (routes/comments.js): hasReviewed + reviewId
+  const links = reviewLinks(inserted);
+  for (let i = 0; i < links.length; i += 500) {
+    await db.collection('bookings').bulkWrite(links.slice(i, i + 500).map(l => ({
+      updateOne: { filter: { _id: new mongoose.Types.ObjectId(l.bookingId) }, update: { $set: { hasReviewed: true, reviewId: l.reviewId } } }
+    })));
   }
-  console.log(`Đã xoá ${del.deletedCount} đánh giá SEED-ML cũ, ghi ${docs.length} đánh giá, cập nhật điểm ${avgs.length} tour.`);
+
+  // Diem tour: cung cong thuc voi web (chi danh gia cong khai), ca tour mat danh gia seed cu
+  const tourIds = new Map([...old, ...inserted].map(c => [String(c.tourId), c.tourId]));
+  for (const t of tourIds.values()) await refreshTourRating(new mongoose.Types.ObjectId(String(t)));
+  console.log(`Đã xoá ${del.deletedCount} đánh giá SEED-ML cũ, ghi ${docs.length} đánh giá (${links.length} liên kết booking), cập nhật điểm ${tourIds.size} tour.`);
 }
 
 main()

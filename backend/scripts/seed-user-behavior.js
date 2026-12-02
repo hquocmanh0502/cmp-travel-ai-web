@@ -29,6 +29,9 @@ const Tour = require('../models/Tour');
 const Booking = require('../models/Booking');
 
 const dryRun = process.argv.includes('--dry-run');
+// --only-seed: chi cap nhat khach mo phong (seed-ml-data.js goi), khong dong vao so thich /
+// wishlist / lich su cua tai khoan that.
+const onlySeed = process.argv.includes('--only-seed');
 
 // Chủ đề tour -> phong cách du lịch (User.preferences.travelStyle)
 const THEME_TO_STYLE = {
@@ -76,7 +79,7 @@ const topN = (counter, n) => Object.entries(counter)
     byUser.get(k).push(b);
   }
 
-  const users = await User.find({});
+  const users = await User.find(onlySeed ? { email: /@seed\.cmptravel\.test$/ } : {});
   let updated = 0, skipped = 0;
   const stats = { prefs: 0, view: 0, search: 0, wish: 0 };
 

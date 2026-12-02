@@ -266,6 +266,87 @@ const cases = [
     assert.ok(vi.filter(x => x.voice === 'vi_no_diacritics').length / vi.length >= 0.4);
   }],
 
+  ['plan: completed chi khi chuyen da ve (ngay di + thoi luong < hom nay)', () => {
+    const { rng } = require('../scripts/seed-ml/random');
+    const { planCustomers, planBookings } = require('../scripts/seed-ml/plan');
+    const tours = fakeTours().map(t => ({ ...t, durationDays: 14 }));
+    const customers = planCustomers({ existingUsers: [], total: 300, now: NOW, rnd: rng(1) });
+    const plan = planBookings({ customers, tours, now: NOW, rnd: rng(1) });
+    const bad = plan.filter(b => b.status === 'completed' && addDays(b.departureDate, 13) >= NOW);
+    assert.strictEqual(bad.length, 0, `${bad.length} booking completed khi khach con dang di`);
+  }],
+  ['plan: nhieu nguoi dung cu hon so kieu khac "new" -> moi nguoi van co kieu hanh vi', () => {
+    const { rng } = require('../scripts/seed-ml/random');
+    const { planCustomers, planBookings, BOOKINGS_PER } = require('../scripts/seed-ml/plan');
+    const existingUsers = Array.from({ length: 290 }, (_, i) => ({ _id: `u${i}`, fullName: `U ${i}`, email: `u${i}@x`, createdAt: addDays(NOW, -800) }));
+    const customers = planCustomers({ existingUsers, total: 300, now: NOW, rnd: rng(1) });
+    assert.ok(customers.every(c => BOOKINGS_PER[c.persona]), 'co khach khong co kieu hanh vi');
+    assert.doesNotThrow(() => planBookings({ customers, tours: fakeTours(), now: NOW, rnd: rng(1) }));
+  }],
+  ['docs: booking da tra co chung tu thanh toan, booking huy co ngay + ly do, nhan seed noi bo', () => {
+    const { bookingDoc } = require('../scripts/seed-ml/docs');
+    const tour = fakeTours()[0];
+    const customer = { userId: 'u1', name: 'A B', email: 'a@seed.cmptravel.test' };
+    const base = { tourId: 't1', departureDate: addDays(NOW, -40), bookingDate: addDays(NOW, -60), adults: 2, children: 0, rooms: 1,
+      tourBaseCost: 1800, vipLevelAtBooking: 'bronze', vipDiscount: 0, subtotal: 1800, totalAmount: 1800 };
+    const paid = bookingDoc({ ...base, status: 'completed', paymentStatus: 'paid' }, customer, tour);
+    assert.strictEqual(paid.paymentDetails.paidAmount, 1800);
+    assert.strictEqual(+paid.paymentDetails.paidAt, +base.bookingDate);
+    assert.strictEqual(paid.cmpWalletPayment.paymentConfirmed, true);
+    assert.strictEqual(paid.cmpWalletPayment.amountDeducted, 1800);
+    assert.ok(!paid.customerInfo.specialRequests, 'khong dung ghi chu cua khach lam nhan seed');
+    assert.deepStrictEqual(paid._raw, { seedMl: { tag: 'SEED-ML', seats: 0 } });
+    assert.strictEqual(+paid.checkoutDate, +addDays(base.departureDate, 4));
+
+    const cancelledAt = addDays(NOW, -50);
+    const c = bookingDoc({ ...base, status: 'cancelled', paymentStatus: 'refunded', cancelledAt }, customer, tour);
+    assert.strictEqual(+c.cancellationDate, +cancelledAt);
+    assert.ok(c.cancellationReason);
+    assert.strictEqual(c.paymentDetails.paidAmount, 1800);
+    assert.match(c.paymentDetails.paymentNote, /Refunded \$1800 \(100%\)/);
+
+    const pending = bookingDoc({ ...base, status: 'pending', paymentStatus: 'unpaid' }, customer, tour);
+    assert.strictEqual(pending.paymentDetails.paidAmount, 0);
+    assert.strictEqual(pending.cmpWalletPayment, undefined);
+  }],
+  ['db: seatsToRelease chi tra ghe booking seed con giu cho (app da huy thi khong tra lan nua)', () => {
+    const { seatsToRelease } = require('../scripts/seed-ml/db');
+    const b = (id, status, seats, dep = 'd1') => ({ _id: id, tourId: 't1', departureId: dep, status, seedMl: seats == null ? undefined : { tag: 'SEED-ML', seats } });
+    const out = seatsToRelease([
+      b('a', 'confirmed', 2), b('b', 'pending', 3), b('c', 'cancelled', 2), // c: app da huy va da tra ghe
+      b('d', 'confirmed', 0), // tru ghe that bai -> khong giu
+      b('e', 'confirmed', null), // booking cu chua co nhan ghe
+      b('f', 'confirmed', 1, 'd2'),
+    ]);
+    assert.deepStrictEqual(out, [
+      { bookingId: 'a', tourId: 't1', departureId: 'd1', seats: 2 },
+      { bookingId: 'b', tourId: 't1', departureId: 'd1', seats: 3 },
+      { bookingId: 'f', tourId: 't1', departureId: 'd2', seats: 1 },
+    ]);
+  }],
+  ['db: walletRemoval go ca khoan hoan app tao cho booking seed, so du tru dung', () => {
+    const { walletRemoval } = require('../scripts/seed-ml/db');
+    const tx = [
+      { type: 'topup', amount: 2000, reference: 'SEED-ML' },
+      { type: 'payment', amount: 1800, reference: 'SEED-ML' },
+      { type: 'refund', amount: 900, reference: 'b42' }, // app hoan 50% khi khach huy booking seed b42
+      { type: 'topup', amount: 500, reference: 'real' }, // giao dich that
+    ];
+    const r = walletRemoval(tx, new Set(['b42']));
+    assert.deepStrictEqual(r.references.sort(), ['SEED-ML', 'b42']);
+    assert.strictEqual(r.net, 2000 - 1800 + 900);
+    assert.deepStrictEqual(walletRemoval([{ type: 'topup', amount: 5, reference: 'x' }], new Set()), { references: [], net: 0 });
+  }],
+  ['reviews: reviewLinks ghep booking <-> danh gia theo verified.bookingId', () => {
+    const { reviewLinks } = require('../scripts/seed-ml/reviews');
+    const comments = [
+      { _id: 'c2', verified: { bookingId: 'SEED-ML:b2' } },
+      { _id: 'c1', verified: { bookingId: 'SEED-ML:b1' } },
+      { _id: 'cx', verified: { bookingId: 'khac' } },
+    ];
+    assert.deepStrictEqual(reviewLinks(comments).sort((a, b) => a.bookingId.localeCompare(b.bookingId)),
+      [{ bookingId: 'b1', reviewId: 'c1' }, { bookingId: 'b2', reviewId: 'c2' }]);
+  }],
   ['plan: cung hat giong -> cung du lieu', () => {
     const { rng } = require('../scripts/seed-ml/random');
     const { planCustomers, planBookings } = require('../scripts/seed-ml/plan');

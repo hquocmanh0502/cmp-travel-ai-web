@@ -23,7 +23,9 @@ const Tour = require('../models/Tour');
 const { rng, intBetween } = require('./seed-ml/random');
 const { planCustomers, planBookings, DAY } = require('./seed-ml/plan');
 const { priceBookings, walletFor } = require('./seed-ml/money');
-const { SEED_TAG, SEED_EMAIL, LEDGER, backup, insertRaw, cleanSeedMl, takeSlots } = require('./seed-ml/db');
+const { SEED_TAG, SEED_EMAIL, SEED_BOOKINGS, LEDGER, backup, insertRaw, cleanSeedMl, takeSlots, seatsToRelease } = require('./seed-ml/db');
+const { bookingDoc } = require('./seed-ml/docs');
+const { refreshTourRating } = require('../services/reviewService');
 const { calculateVIPLevel } = require('../services/vipService');
 
 const arg = (name, def) => (process.argv.find(a => a.startsWith(`--${name}=`)) || '').split('=')[1] || def;
@@ -59,9 +61,13 @@ function summary(customers, priced) {
 }
 
 /** --dry-run: cong lai ghe ma lan chay truoc dang giu (theo ledger), khong ghi DB. */
-function restoreFromLedger(tours) {
-  if (!fs.existsSync(LEDGER)) return;
-  const byDep = new Map(JSON.parse(fs.readFileSync(LEDGER, 'utf8')).map(r => [String(r.departureId), r.taken]));
+/** --dry-run: cong lai (trong bo nho) so ghe ma --clean se tra: ledger cu + booking seed dang giu cho. */
+async function restoreForDryRun(db, tours) {
+  const byDep = new Map();
+  const add = (dep, n) => byDep.set(String(dep), (byDep.get(String(dep)) || 0) + n);
+  if (fs.existsSync(LEDGER)) for (const r of JSON.parse(fs.readFileSync(LEDGER, 'utf8'))) add(r.departureId, r.taken);
+  const seed = await db.collection('bookings').find(SEED_BOOKINGS, { projection: { tourId: 1, departureId: 1, status: 1, seedMl: 1 } }).toArray();
+  for (const r of seatsToRelease(seed)) add(r.departureId, r.seats);
   for (const t of tours) for (const a of t.availability || []) a.availableSlots += byDep.get(String(a._id)) || 0;
 }
 
@@ -70,7 +76,10 @@ async function main() {
   const db = mongoose.connection.db;
 
   if (cleanOnly) {
-    if (!dryRun) { const b = await backup(db); console.log('Sao lưu:', b.dir); await cleanSeedMl(db); }
+    if (!dryRun) {
+      const b = await backup(db); console.log('Sao lưu:', b.dir);
+      for (const t of await cleanSeedMl(db)) await refreshTourRating(t);
+    }
     return;
   }
 
@@ -80,10 +89,10 @@ async function main() {
   if (!dryRun) {
     const b = await backup(db);
     console.log(`Sao lưu: ${b.dir} ${JSON.stringify(b.counts)}`);
-    await cleanSeedMl(db);
+    for (const t of await cleanSeedMl(db)) await refreshTourRating(t);
   }
   const tours = await Tour.find({}).lean();
-  if (dryRun) restoreFromLedger(tours);
+  if (dryRun) await restoreForDryRun(db, tours);
   const toursById = new Map(tours.map(t => [String(t._id), t]));
   const existing = await User.find({ role: { $ne: 'admin' }, email: { $not: SEED_EMAIL } }, 'fullName email createdAt').sort({ _id: 1 }).lean(); // _id: thu tu khong doi khi script lui createdAt
   const customers = planCustomers({ existingUsers: existing, total: TOTAL_CUSTOMERS, now: NOW, rnd: rng(SEED) });
@@ -112,56 +121,30 @@ async function main() {
   }
 
   // 2. Booking
-  const docs = priced.map(p => {
-    const c = customers[p.customerIdx];
-    const tour = toursById.get(String(p.tourId));
-    const days = tour.durationDays || 5;
-    return {
-      userId: c.userId,
-      tourId: tour._id,
-      tourName: tour.name,
-      departureId: p.departureId || null,
-      checkinDate: p.departureDate,
-      checkoutDate: new Date(p.departureDate.getTime() + (days - 1) * DAY),
-      departureDate: p.departureDate,
-      bookingDate: p.bookingDate,
-      adults: p.adults,
-      children: p.children,
-      rooms: p.rooms,
-      customerInfo: { fullName: c.name, email: c.email, phone: '0900000000', specialRequests: SEED_TAG },
-      tourBaseCost: p.tourBaseCost,
-      vipDiscount: { membershipLevel: p.vipLevelAtBooking, discountPercentage: p.vipDiscount, discountAmount: p.subtotal - p.totalAmount },
-      totalAmount: p.totalAmount,
-      status: p.status,
-      paymentStatus: p.paymentStatus,
-      paymentMethod: 'cmp_wallet',
-      createdAt: p.bookingDate,
-      updatedAt: p.cancelledAt || p.bookingDate
-    };
-  });
+  const docs = priced.map(p => bookingDoc(p, customers[p.customerIdx], toursById.get(String(p.tourId))));
   const inserted = await insertRaw(Booking, docs, m => {
     const v = m.validateRoomCapacity();
     if (!v.isValid) throw new Error(v.error);
     m.roomValidation = { totalGuests: v.totalGuests, totalRooms: v.totalRooms, maxCapacity: v.maxCapacity, isValid: true, validatedAt: m.bookingDate };
   });
-  const ledger = await takeSlots(db, priced);
+  const slots = await takeSlots(db, inserted);
+  if (slots.failed) console.warn(`⚠️ ${slots.failed} booking không trừ được ghế (chuyến hết chỗ giữa chừng).`);
 
   // 3. Vi + VIP (giao dich danh dau reference = SEED_TAG de --clean go ra)
   for (let i = 0; i < customers.length; i++) {
     const mine = priced.map((p, k) => ({ ...p, _id: inserted[k]._id })).filter(p => p.customerIdx === i);
     const w = walletFor(mine);
-    const u = await User.collection.findOne({ _id: customers[i].userId }, { projection: { wallet: 1 } });
-    const keep = ((u.wallet && u.wallet.transactions) || []).filter(t => t.reference !== SEED_TAG);
     const realSpent = await Booking.aggregate([
-      { $match: { userId: customers[i].userId, paymentStatus: 'paid', 'customerInfo.specialRequests': { $ne: SEED_TAG } } },
+      { $match: { userId: customers[i].userId, paymentStatus: 'paid', 'seedMl.tag': { $ne: SEED_TAG } } },
       { $group: { _id: null, s: { $sum: '$totalAmount' }, n: { $sum: 1 } } }
     ]);
     const totalSpent = w.totalSpent + (realSpent[0]?.s || 0);
     const totalBookings = mine.filter(p => p.paymentStatus === 'paid').length + (realSpent[0]?.n || 0);
+    // Nguyen tu: them giao dich + cong so du, khong ghi de mang giao dich that
     await User.collection.updateOne({ _id: customers[i].userId }, {
+      $push: { 'wallet.transactions': { $each: w.transactions.map(t => ({ ...t, reference: SEED_TAG })) } },
+      $inc: { 'wallet.balance': w.balance },
       $set: {
-        'wallet.transactions': [...keep, ...w.transactions.map(t => ({ ...t, reference: SEED_TAG }))],
-        'wallet.balance': Math.max(0, (u.wallet?.balance || 0)) + w.balance,
         totalSpent,
         totalBookings,
         membershipLevel: calculateVIPLevel(totalSpent),
@@ -172,11 +155,11 @@ async function main() {
 
   fs.mkdirSync(path.dirname(PERSONAS_FILE), { recursive: true });
   fs.writeFileSync(PERSONAS_FILE, JSON.stringify(customers.map(c => ({ userId: String(c.userId), persona: c.persona })), null, 0).replace(/},/g, '},\n'));
-  console.log(`Đã ghi: ${newUsers.length} khách mới, ${inserted.length} booking, trừ ghế ${ledger.reduce((s, r) => s + r.taken, 0)} ở ${ledger.length} chuyến.`);
+  console.log(`Đã ghi: ${newUsers.length} khách mới, ${inserted.length} booking, trừ ghế ${slots.seats} ở ${slots.departures} chuyến.`);
   await mongoose.disconnect();
 
   // 4. Suy so thich / hanh vi tu lich su booking moi
-  execFileSync(process.execPath, [path.join(__dirname, 'seed-user-behavior.js')], { stdio: ['ignore', 'ignore', 'inherit'] });
+  execFileSync(process.execPath, [path.join(__dirname, 'seed-user-behavior.js'), '--only-seed'], { stdio: ['ignore', 'ignore', 'inherit'] });
   console.log('Đã cập nhật sở thích người dùng (seed-user-behavior.js).');
 }
 

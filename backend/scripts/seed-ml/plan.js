@@ -82,7 +82,7 @@ function planCustomers({ existingUsers = [], total, now, rnd }) {
   };
 
   const out = existingUsers.slice(0, total).map((u, i) => {
-    const persona = forExisting[i];
+    const persona = forExisting[i] ?? nonNew[i % nonNew.length]; // nguoi dung cu nhieu hon so kieu -> lap vong
     const planned = created(persona);
     const old = u.createdAt ? new Date(u.createdAt) : planned;
     return { userId: u._id, persona, createdAt: old < planned ? old : planned, name: u.fullName, email: u.email };
@@ -224,6 +224,9 @@ function takeSeat(deps, guests, earliest) {
  */
 function planBookings({ customers, tours, now, rnd }) {
   const list = draftBookings(customers, tours, now, rnd);
+  // So ngay cua tour (giong checkoutDate trong docs.js): ve = ngay di + (ngay - 1)
+  const daysOf = new Map(tours.map(t => [String(t._id), t.durationDays || 5]));
+  const tripDays = b => (daysOf.get(String(b.tourId)) || 5) - 1;
   // Lan 1: chinh tang truong tren ngay dat (chua co ngay di)
   tuneGrowth(list, customers, now, rnd, () => true, false);
 
@@ -275,7 +278,8 @@ function planBookings({ customers, tours, now, rnd }) {
   // Con lai: qua khu (completed) hoac huy
   for (const b of list) {
     if (b.drop || b.status) continue;
-    const maxPast = Math.floor(ageDays(b.bookingDate, now)) - 1;
+    // Chuyen qua khu phai VE truoc hom nay (khong danh dau completed khi khach dang di)
+    const maxPast = Math.floor(ageDays(b.bookingDate, now)) - 1 - (b.cancel ? 0 : tripDays(b));
     const lead = Math.min(b.lead, Math.max(MIN_LEAD, maxPast));
     b.departureDate = new Date(b.bookingDate.getTime() + lead * DAY);
     b.departureId = null;
@@ -284,8 +288,10 @@ function planBookings({ customers, tours, now, rnd }) {
       // Huy sau khi dat, truoc ngay di (va khong sau hom nay)
       const last = Math.min(b.departureDate.getTime() - DAY, now.getTime());
       b.cancelledAt = new Date(b.bookingDate.getTime() + rnd() * Math.max(DAY, last - b.bookingDate.getTime()));
-    } else if (b.departureDate >= now) {
-      b.drop = true; // dat qua gan hom nay ma khong con chuyen nao
+    } else if (b.departureDate.getTime() + tripDays(b) * DAY >= now.getTime()) {
+      // Chua ve kip -> chuyen sang mot chuyen tuong lai (confirmed); het ghe thi bo
+      if (placeFuture(b)) b.status = 'confirmed';
+      else b.drop = true;
     } else {
       b.status = 'completed';
     }
@@ -294,7 +300,7 @@ function planBookings({ customers, tours, now, rnd }) {
   const final = list.filter(b => !b.drop);
   // Lan 2: chinh tang truong bang booking completed (doi ca ngay dat lan ngay di)
   tuneGrowth(final, customers, now, rnd, (b, dir) => b.status === 'completed'
-    && (dir < 0 || b.departureDate.getTime() + 30 * DAY < now.getTime())
+    && (dir < 0 || b.departureDate.getTime() + (30 + tripDays(b)) * DAY < now.getTime())
     && customers[b.customerIdx].persona !== 'lapsed', true);
 
   tuneUserGrowth(customers, now, rnd);

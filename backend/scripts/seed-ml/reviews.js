@@ -208,4 +208,11 @@ async function generateTexts(specs, { llm, cacheFile, batch = 5, delayMs = 4500,
   });
 }
 
-module.exports = { ASPECTS, polarity, planReviews, specFor, shortSpecs, validateText, generateTexts, grams, jaccard, buildPrompt };
+/** Danh gia seed vua ghi -> [{ bookingId, reviewId }] (verified.bookingId = 'SEED-ML:<id booking>'). */
+function reviewLinks(comments) {
+  const prefix = 'SEED-ML:';
+  return comments.filter(c => String(c.verified?.bookingId || '').startsWith(prefix))
+    .map(c => ({ bookingId: c.verified.bookingId.slice(prefix.length), reviewId: c._id }));
+}
+
+module.exports = { ASPECTS, polarity, planReviews, specFor, shortSpecs, validateText, generateTexts, grams, jaccard, buildPrompt, reviewLinks };
