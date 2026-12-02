@@ -2,11 +2,13 @@
 
 ## 1. Phân loại ý định
 
-> Sinh bởi `python backend/ml/router/train.py` lúc 2026-12-02T05:41:01.531278+00:00.
-> Tập huấn luyện gồm 720 câu do LLM sinh. Mỗi câu được dự đoán một lần ngoài fold trong 5 fold phân tầng. Hai tập kiểm tra không tham gia huấn luyện, chọn C hay chọn ngưỡng.
+> Sinh bởi `python backend/ml/router/train.py` lúc 2026-12-02T05:53:12.332046+00:00.
+> Tập huấn luyện gồm 720 câu do LLM sinh. Mỗi câu được dự đoán một lần ngoài fold trong 5 fold phân tầng theo 714 nhóm. Có 10 câu thuộc 4 nhóm nhiều câu. Mỗi cặp cùng nhãn có Jaccard 3-gram ký tự ≥ 0,6 được nối vào cùng nhóm, kể cả qua một chuỗi liên kết.
+> Các chỉ số ngoài fold mô tả tập dùng để chọn C, họ mô hình và ngưỡng. Hai tập kiểm tra chỉ dùng để chấm điểm.
 > Chấm 27 câu thật và 56 câu viết tay. Loại 5 câu thật mang nhãn `context` khỏi cả hai chỉ số.
 
 **Giới hạn phương pháp (cần nêu khi trình bày):**
+- Python huấn luyện với Unicode 13.0.0. Với ký tự được bổ sung sau phiên bản này, Node.js có thể chuẩn hóa hoặc phân loại khác Python, dẫn đến xác suất dự đoán khác nhau.
 - Người viết tập huấn luyện đã nhìn thấy các câu kiểm tra. `check_data.py` chỉ chặn câu trùng hoặc gần trùng (Jaccard 3-gram ký tự ≥ 0,6), không chặn được việc diễn đạt cùng ý.
 - Bảng nhãn → công cụ (`labels.json`) đã được mở rộng **sau khi xem lỗi trên chính các tập kiểm tra này**. Vì vậy chỉ số "câu được định tuyến có đủ công cụ" trên các tập này là kết quả sau chỉnh, không phải ước lượng độc lập cho khách mới.
 - Tập thật nhỏ (27 câu được chấm) và không có câu nào mang nhãn chính `price`, `refund`, `my_bookings`, `travel_knowledge`.
@@ -17,10 +19,10 @@ Macro-F1 lấy trung bình trên 12 nhãn, tính 0 cho nhãn thiếu.
 | Mô hình | Tập sinh (accuracy / macro-F1) | Tập thật | Tập viết tay |
 |---|---:|---:|---:|
 | Luật từ khoá | 0.4194 / 0.4544 | 0.4815 / 0.2243 | 0.6607 / 0.5879 |
-| Logistic | 0.7611 / 0.7625 | 0.6667 / 0.4429 | 0.9286 / 0.8366 |
-| SVM | 0.7944 / 0.7939 | 0.7778 / 0.5135 | 0.9464 / 0.8500 |
+| Logistic | 0.7708 / 0.7718 | 0.6667 / 0.4429 | 0.9286 / 0.8366 |
+| SVM | 0.8028 / 0.8032 | 0.7778 / 0.5135 | 0.9464 / 0.8500 |
 
-Chọn SVM theo macro-F1 ngoài fold, C = 2. Ngưỡng chính 0.7148865932357289, ngưỡng nhãn thứ hai 0,25.
+Chọn SVM theo macro-F1 ngoài fold, C = 0.5. Ngưỡng chính 0.668602346120417, ngưỡng nhãn thứ hai 0,25.
 
 ### Độ phủ theo ngưỡng của mô hình đã chọn
 
@@ -28,14 +30,14 @@ Mỗi ô ghi số câu đạt ngưỡng / tổng số câu và accuracy trên s�
 
 | Ngưỡng | Ngoài fold | Thật | Viết tay |
 |---|---:|---:|---:|
-| 0.3 | 704/720 (80.82%) | 27/27 (77.78%) | 56/56 (94.64%) |
-| 0.4 | 665/720 (83.46%) | 27/27 (77.78%) | 55/56 (96.36%) |
-| 0.5 | 578/720 (86.51%) | 25/27 (80.00%) | 55/56 (96.36%) |
-| 0.6 | 490/720 (90.61%) | 24/27 (79.17%) | 53/56 (96.23%) |
-| 0.7 | 397/720 (94.46%) | 22/27 (81.82%) | 50/56 (96.00%) |
-| 0.8 | 251/720 (97.21%) | 16/27 (93.75%) | 41/56 (97.56%) |
-| 0.9 | 48/720 (97.92%) | 3/27 (100.00%) | 11/56 (100.00%) |
-| Đã chọn | 374/720 (95.19%) | 22/27 (81.82%) | 50/56 (96.00%) |
+| 0.3 | 703/720 (81.37%) | 27/27 (77.78%) | 55/56 (96.36%) |
+| 0.4 | 655/720 (83.66%) | 25/27 (80.00%) | 55/56 (96.36%) |
+| 0.5 | 579/720 (87.22%) | 25/27 (80.00%) | 54/56 (96.30%) |
+| 0.6 | 487/720 (91.99%) | 24/27 (79.17%) | 51/56 (96.08%) |
+| 0.7 | 383/720 (96.34%) | 22/27 (81.82%) | 49/56 (95.92%) |
+| 0.8 | 236/720 (98.31%) | 15/27 (100.00%) | 40/56 (97.50%) |
+| 0.9 | 47/720 (100.00%) | 5/27 (100.00%) | 10/56 (100.00%) |
+| Đã chọn | 421/720 (95.01%) | 22/27 (81.82%) | 51/56 (96.08%) |
 
 ### Ma trận nhầm lẫn của mô hình đã chọn
 
@@ -45,18 +47,18 @@ Hàng là nhãn thật. Các cột là nhãn dự đoán theo thứ tự blog, c
 
 | Nhãn | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1. blog | 57 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 1 |
-| 2. chitchat | 1 | 46 | 1 | 0 | 0 | 1 | 1 | 0 | 3 | 6 | 1 | 0 |
-| 3. departures | 0 | 0 | 44 | 0 | 5 | 0 | 3 | 0 | 0 | 0 | 7 | 1 |
-| 4. hotel_guide | 0 | 0 | 1 | 54 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 1 |
-| 5. my_bookings | 0 | 1 | 3 | 2 | 46 | 0 | 0 | 3 | 3 | 1 | 1 | 0 |
-| 6. plan_trip | 0 | 2 | 1 | 0 | 0 | 49 | 0 | 0 | 6 | 0 | 0 | 2 |
-| 7. price | 0 | 2 | 4 | 0 | 0 | 1 | 46 | 0 | 0 | 0 | 5 | 2 |
-| 8. refund | 0 | 1 | 2 | 0 | 0 | 0 | 0 | 56 | 0 | 1 | 0 | 0 |
-| 9. search_tours | 3 | 2 | 0 | 0 | 0 | 8 | 2 | 0 | 42 | 0 | 2 | 1 |
-| 10. site_help | 1 | 5 | 0 | 1 | 3 | 1 | 0 | 2 | 1 | 44 | 1 | 1 |
-| 11. tour_info | 0 | 0 | 7 | 2 | 0 | 2 | 5 | 0 | 2 | 0 | 39 | 3 |
-| 12. travel_knowledge | 1 | 2 | 1 | 1 | 0 | 2 | 0 | 0 | 0 | 2 | 2 | 49 |
+| 1. blog | 56 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 |
+| 2. chitchat | 1 | 44 | 0 | 0 | 0 | 3 | 1 | 0 | 2 | 4 | 1 | 4 |
+| 3. departures | 0 | 0 | 37 | 0 | 4 | 0 | 2 | 0 | 0 | 0 | 15 | 2 |
+| 4. hotel_guide | 0 | 1 | 1 | 54 | 1 | 1 | 0 | 0 | 0 | 0 | 1 | 1 |
+| 5. my_bookings | 0 | 1 | 2 | 1 | 50 | 0 | 0 | 1 | 3 | 1 | 1 | 0 |
+| 6. plan_trip | 0 | 1 | 0 | 0 | 0 | 49 | 0 | 0 | 6 | 0 | 1 | 3 |
+| 7. price | 0 | 1 | 2 | 0 | 0 | 1 | 48 | 0 | 0 | 0 | 7 | 1 |
+| 8. refund | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 57 | 0 | 2 | 0 | 0 |
+| 9. search_tours | 1 | 1 | 0 | 1 | 0 | 8 | 0 | 0 | 46 | 0 | 2 | 1 |
+| 10. site_help | 1 | 4 | 0 | 0 | 3 | 1 | 0 | 2 | 0 | 46 | 1 | 2 |
+| 11. tour_info | 2 | 0 | 5 | 2 | 0 | 2 | 6 | 0 | 0 | 0 | 41 | 2 |
+| 12. travel_knowledge | 1 | 2 | 0 | 1 | 0 | 2 | 0 | 0 | 1 | 2 | 1 | 50 |
 
 #### Thật
 

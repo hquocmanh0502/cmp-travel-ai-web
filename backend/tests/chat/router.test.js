@@ -10,6 +10,14 @@ const dataDir = path.resolve(__dirname, '../../ml/router/data');
 const cases = [];
 const test = (name, fn) => cases.push([name, fn]);
 
+test('training Unicode version and legacy model loading', () => {
+  const model = require('../../ml/router/model.json');
+  assert.equal(typeof model.unicodeVersion, 'string');
+  assert.ok(model.unicodeVersion.trim().length > 0);
+  const {unicodeVersion, ...legacy} = model;
+  withArtifact(legacy, () => assert.ok(router.classify('tour')));
+});
+
 test('JS matches Python', () => {
   const texts = ['test_real.jsonl', 'test_handwritten.jsonl'].flatMap(name =>
     fs.readFileSync(path.join(dataDir, name), 'utf8').trim().split(/\r?\n/).map(line => JSON.parse(line).text));

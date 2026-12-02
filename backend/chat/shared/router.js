@@ -44,6 +44,7 @@ function loadModel(file = defaultPath) {
 }
 
 function normalize(text) {
+  // unicodeVersion ghi bang Unicode cua Python; Node dung bang cua runtime hien tai.
   // NFKD sap xep lai hai dau co lop ket hop 240 va 1 neu ky tu giua co lop khac 0.
   return text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, mark => {
     const probe = '\u0345' + mark + '\u0334';
