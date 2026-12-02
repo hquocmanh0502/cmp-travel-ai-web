@@ -2,7 +2,7 @@
 
 ## 1. Phân loại ý định
 
-> Sinh bởi `python backend/ml/router/train.py` lúc 2026-12-02T04:26:25.633998+00:00.
+> Sinh bởi `python backend/ml/router/train.py` lúc 2026-12-02T04:33:15.859246+00:00.
 > Tập huấn luyện gồm 720 câu do LLM sinh. Mỗi câu được dự đoán một lần ngoài fold trong 5 fold phân tầng. Hai tập kiểm tra được giữ riêng.
 > Chấm 27 câu thật và 56 câu viết tay. Loại 5 câu thật mang nhãn `context` khỏi cả hai chỉ số.
 
@@ -10,11 +10,11 @@ Macro-F1 lấy trung bình trên 12 nhãn, tính 0 cho nhãn thiếu.
 
 | Mô hình | Tập sinh (accuracy / macro-F1) | Tập thật | Tập viết tay |
 |---|---:|---:|---:|
-| Luật từ khoá | 0.4250 / 0.4614 | 0.4815 / 0.2243 | 0.6607 / 0.5879 |
+| Luật từ khoá | 0.4194 / 0.4544 | 0.4815 / 0.2243 | 0.6607 / 0.5879 |
 | Logistic | 0.7611 / 0.7625 | 0.6667 / 0.4429 | 0.9286 / 0.8366 |
-| SVM | 0.7972 / 0.7969 | 0.7778 / 0.5135 | 0.9464 / 0.8500 |
+| SVM | 0.7944 / 0.7939 | 0.7778 / 0.5135 | 0.9464 / 0.8500 |
 
-Chọn SVM theo macro-F1 ngoài fold, C = 2. Ngưỡng chính 0.7033889818434707, ngưỡng nhãn thứ hai 0,25.
+Chọn SVM theo macro-F1 ngoài fold, C = 2. Ngưỡng chính 0.7148865932357289, ngưỡng nhãn thứ hai 0,25.
 
 ### Độ phủ theo ngưỡng của mô hình đã chọn
 
@@ -22,14 +22,14 @@ Mỗi ô ghi số câu đạt ngưỡng / tổng số câu và accuracy trên s�
 
 | Ngưỡng | Ngoài fold | Thật | Viết tay |
 |---|---:|---:|---:|
-| 0.3 | 705/720 (80.85%) | 27/27 (77.78%) | 56/56 (94.64%) |
-| 0.4 | 666/720 (83.48%) | 26/27 (80.77%) | 55/56 (96.36%) |
-| 0.5 | 574/720 (86.59%) | 26/27 (80.77%) | 55/56 (96.36%) |
-| 0.6 | 489/720 (91.21%) | 24/27 (79.17%) | 51/56 (96.08%) |
-| 0.7 | 400/720 (94.50%) | 22/27 (81.82%) | 51/56 (96.08%) |
-| 0.8 | 255/720 (96.86%) | 16/27 (93.75%) | 43/56 (100.00%) |
-| 0.9 | 49/720 (97.96%) | 4/27 (100.00%) | 15/56 (100.00%) |
-| Đã chọn | 393/720 (95.17%) | 22/27 (81.82%) | 51/56 (96.08%) |
+| 0.3 | 704/720 (80.82%) | 27/27 (77.78%) | 56/56 (94.64%) |
+| 0.4 | 665/720 (83.46%) | 27/27 (77.78%) | 55/56 (96.36%) |
+| 0.5 | 578/720 (86.51%) | 25/27 (80.00%) | 55/56 (96.36%) |
+| 0.6 | 490/720 (90.61%) | 24/27 (79.17%) | 53/56 (96.23%) |
+| 0.7 | 397/720 (94.46%) | 22/27 (81.82%) | 50/56 (96.00%) |
+| 0.8 | 251/720 (97.21%) | 16/27 (93.75%) | 41/56 (97.56%) |
+| 0.9 | 48/720 (97.92%) | 3/27 (100.00%) | 11/56 (100.00%) |
+| Đã chọn | 374/720 (95.19%) | 22/27 (81.82%) | 50/56 (96.00%) |
 
 ### Ma trận nhầm lẫn của mô hình đã chọn
 
@@ -40,15 +40,15 @@ Hàng là nhãn thật. Các cột là nhãn dự đoán theo thứ tự blog, c
 | Nhãn | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1. blog | 57 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 1 |
-| 2. chitchat | 1 | 46 | 1 | 0 | 0 | 1 | 1 | 0 | 4 | 4 | 1 | 1 |
-| 3. departures | 0 | 0 | 45 | 0 | 5 | 0 | 2 | 0 | 0 | 0 | 7 | 1 |
+| 2. chitchat | 1 | 46 | 1 | 0 | 0 | 1 | 1 | 0 | 3 | 6 | 1 | 0 |
+| 3. departures | 0 | 0 | 44 | 0 | 5 | 0 | 3 | 0 | 0 | 0 | 7 | 1 |
 | 4. hotel_guide | 0 | 0 | 1 | 54 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 1 |
 | 5. my_bookings | 0 | 1 | 3 | 2 | 46 | 0 | 0 | 3 | 3 | 1 | 1 | 0 |
-| 6. plan_trip | 0 | 1 | 1 | 0 | 0 | 50 | 0 | 0 | 6 | 0 | 0 | 2 |
-| 7. price | 0 | 2 | 5 | 0 | 0 | 1 | 45 | 0 | 0 | 0 | 5 | 2 |
+| 6. plan_trip | 0 | 2 | 1 | 0 | 0 | 49 | 0 | 0 | 6 | 0 | 0 | 2 |
+| 7. price | 0 | 2 | 4 | 0 | 0 | 1 | 46 | 0 | 0 | 0 | 5 | 2 |
 | 8. refund | 0 | 1 | 2 | 0 | 0 | 0 | 0 | 56 | 0 | 1 | 0 | 0 |
 | 9. search_tours | 3 | 2 | 0 | 0 | 0 | 8 | 2 | 0 | 42 | 0 | 2 | 1 |
-| 10. site_help | 1 | 5 | 0 | 1 | 3 | 1 | 0 | 1 | 1 | 45 | 1 | 1 |
+| 10. site_help | 1 | 5 | 0 | 1 | 3 | 1 | 0 | 2 | 1 | 44 | 1 | 1 |
 | 11. tour_info | 0 | 0 | 7 | 2 | 0 | 2 | 5 | 0 | 2 | 0 | 39 | 3 |
 | 12. travel_knowledge | 1 | 2 | 1 | 1 | 0 | 2 | 0 | 0 | 0 | 2 | 2 | 49 |
 
@@ -85,3 +85,18 @@ Hàng là nhãn thật. Các cột là nhãn dự đoán theo thứ tự blog, c
 | 10. site_help | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | 11. tour_info | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 | 12. travel_knowledge | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
+
+## 2. Token ước tính (không gọi OpenAI)
+
+> Sinh bởi `python backend/ml/router/count_tokens.py`. Đếm bằng `tiktoken` `cl100k_base` (bộ mã GPT-4; bản tiktoken trên máy chưa có `o200k_base` của gpt-4o, nên số token tuyệt đối lệch một ít, tỉ lệ tiết kiệm gần như không đổi).
+> Quyết định định tuyến lấy từ `router.js` thật (ngưỡng + câu tiếp nối + câu ghép). Câu nhãn `context` được coi là đã có lượt trước.
+> **Chỉ tính prompt hệ thống + mô tả công cụ** của một lần gọi model. Lịch sử hội thoại và kết quả công cụ không đổi theo router nên không tính; vì vậy % tiết kiệm trên mỗi câu trả lời thật sẽ nhỏ hơn. Số thật đo ở `scripts/eval-chat-router.js` khi có credit OpenAI.
+
+Prompt hệ thống: **1236** token. Mô tả 12 công cụ: **2323** token. Gửi đủ (như hiện tại): **3559** token mỗi lần gọi.
+
+| Tập | Số câu | Được định tuyến | Lý do đi đường lui | Token TB/lần gọi (hiện tại → có router) | Tiết kiệm phần công cụ | Tiết kiệm cả prompt | Cận trên (mọi câu được định tuyến) |
+|---|---|---|---|---|---|---|---|
+| test_real.jsonl | 32 | 21 (66%) | compound request: 2, follow-up: 2, low confidence: 7 | 3559 → 2274 | 55.3% | 36.1% | 53.3% |
+| test_handwritten.jsonl | 56 | 39 (70%) | compound request: 11, low confidence: 6 | 3559 → 2341 | 52.4% | 34.2% | 48.2% |
+
+Mô tả công cụ lớn nhất: `plan_trip` 516, `quote_price` 240, `get_guide_options` 220 token.
