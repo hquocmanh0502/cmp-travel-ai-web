@@ -1,0 +1,81 @@
+{"id":"h001","lang":"en","text":"Mai knew every alley in the old quarter and answered our endless questions with real patience.","labels":{"guide":"positive"}}
+{"id":"h002","lang":"en","text":"Best tour leader we've ever had, funny, organised and always counting heads before the bus left.","labels":{"guide":"positive"}}
+{"id":"h003","lang":"vi","text":"Anh hướng dẫn viên kể chuyện lịch sử rất cuốn, cả đoàn ai cũng mê.","labels":{"guide":"positive"}}
+{"id":"h004","lang":"vi","text":"hdv dễ thương, nhiệt tình, chụp ảnh cho cả nhà luôn","labels":{"guide":"positive"}}
+{"id":"h005","lang":"en","text":"The guide was fine, read most of the information from his phone but was polite enough.","labels":{"guide":"neutral"}}
+{"id":"h006","lang":"en","text":"Our guide did the job. Nothing memorable, nothing wrong either.","labels":{"guide":"neutral"}}
+{"id":"h007","lang":"vi","text":"Hướng dẫn viên tạm được, nói hơi nhỏ nhưng vẫn hỗ trợ khi cần.","labels":{"guide":"neutral"}}
+{"id":"h008","lang":"en","text":"The guide disappeared for two hours at the market and nobody knew where to meet. Really unprofessional.","labels":{"guide":"negative"}}
+{"id":"h009","lang":"en","text":"Our leader was rude to the older people in the group and kept rushing everyone.","labels":{"guide":"negative"}}
+{"id":"h010","lang":"vi","text":"hdv thai do khong tot, hoi gi cung tra loi qua loa","labels":{"guide":"negative"}}
+{"id":"h011","lang":"vi","text":"Hướng dẫn viên đến trễ hai lần, còn ép cả đoàn vào cửa hàng mua đồ.","labels":{"guide":"negative"}}
+{"id":"h012","lang":"en","text":"The hotel was spotless, quiet and only a short walk from the river. Loved the rooftop breakfast area.","labels":{"accommodation":"positive"}}
+{"id":"h013","lang":"en","text":"Gorgeous room with a balcony, comfy beds and powerful showers.","labels":{"accommodation":"positive"}}
+{"id":"h014","lang":"vi","text":"Khách sạn sạch sẽ, phòng rộng, view biển đẹp mê.","labels":{"accommodation":"positive"}}
+{"id":"h015","lang":"vi","text":"ks xin, nhan vien le tan rat chu dao","labels":{"accommodation":"positive"}}
+{"id":"h016","lang":"en","text":"Room was basic but clean. Fine for sleeping, don't expect much else.","labels":{"accommodation":"neutral"}}
+{"id":"h017","lang":"en","text":"Hotel was okay, a bit dated, the location made up for it.","labels":{"accommodation":"neutral"}}
+{"id":"h018","lang":"vi","text":"Phòng ở bình thường, không có gì đặc biệt nhưng cũng không có gì để chê.","labels":{"accommodation":"neutral"}}
+{"id":"h019","lang":"en","text":"Our room smelled of damp, the air conditioning rattled all night and there was hair in the sink.","labels":{"accommodation":"negative"}}
+{"id":"h020","lang":"en","text":"The hotel was nowhere near the centre and the walls were paper thin.","labels":{"accommodation":"negative"}}
+{"id":"h021","lang":"vi","text":"Khách sạn bẩn, ga giường có vết ố, đòi đổi phòng mãi không được.","labels":{"accommodation":"negative"}}
+{"id":"h022","lang":"vi","text":"ks cu, nuoc nong luc co luc khong, rat that vong","labels":{"accommodation":"negative"}}
+{"id":"h023","lang":"en","text":"The coach was modern with plenty of legroom and the driver was careful on the mountain roads.","labels":{"transportation":"positive"}}
+{"id":"h024","lang":"en","text":"Transfers ran like clockwork, never waited more than five minutes.","labels":{"transportation":"positive"}}
+{"id":"h025","lang":"vi","text":"Xe đưa đón đúng giờ, máy lạnh mát, tài xế lái rất êm.","labels":{"transportation":"positive"}}
+{"id":"h026","lang":"vi","text":"xe doi moi, sach se, ngoi thoai mai ca chang dai","labels":{"transportation":"positive"}}
+{"id":"h027","lang":"en","text":"Getting between cities took a while but that's to be expected on this route.","labels":{"transportation":"neutral"}}
+{"id":"h028","lang":"en","text":"The minibus was a little cramped, still got us everywhere on time.","labels":{"transportation":"neutral"}}
+{"id":"h029","lang":"vi","text":"Di chuyển hơi lâu, xe ổn, không có gì nổi bật.","labels":{"transportation":"neutral"}}
+{"id":"h030","lang":"en","text":"The bus broke down on day two and we lost half a day waiting on the motorway shoulder.","labels":{"transportation":"negative"}}
+{"id":"h031","lang":"en","text":"Our driver was speeding and on his phone the whole time. Genuinely scary.","labels":{"transportation":"negative"}}
+{"id":"h032","lang":"vi","text":"Xe cũ, điều hoà hỏng, ngồi bốn tiếng nóng như lò.","labels":{"transportation":"negative"}}
+{"id":"h033","lang":"vi","text":"xe don tre gan 1 tieng, goi dien khong ai nghe may","labels":{"transportation":"negative"}}
+{"id":"h034","lang":"en","text":"The street food evening was a highlight, we tried things we'd never have found on our own.","labels":{"food":"positive"}}
+{"id":"h035","lang":"en","text":"Every lunch was fresh, generous and properly local. My kids even ate the vegetables.","labels":{"food":"positive"}}
+{"id":"h036","lang":"vi","text":"Đồ ăn ngon, hợp khẩu vị, bữa tối hải sản tuyệt vời.","labels":{"food":"positive"}}
+{"id":"h037","lang":"vi","text":"an uong ngon, nhieu mon dac san, no cang bung","labels":{"food":"positive"}}
+{"id":"h038","lang":"en","text":"Meals were alright, a bit repetitive after a few days.","labels":{"food":"neutral"}}
+{"id":"h039","lang":"en","text":"Breakfast was the usual buffet, nothing special but enough to get going.","labels":{"food":"neutral"}}
+{"id":"h040","lang":"vi","text":"Đồ ăn tạm ổn, ăn được, không xuất sắc.","labels":{"food":"neutral"}}
+{"id":"h041","lang":"en","text":"Dinners were cold, tiny portions and clearly set up for tourists. Two of us got an upset stomach.","labels":{"food":"negative"}}
+{"id":"h042","lang":"en","text":"The included lunches were awful, the same bland rice and chicken every single day.","labels":{"food":"negative"}}
+{"id":"h043","lang":"vi","text":"Bữa ăn dở, ít, nguội, cả đoàn phải tự đi ăn thêm.","labels":{"food":"negative"}}
+{"id":"h044","lang":"vi","text":"do an ko hop khau vi, nhat nheo, ko dang tien","labels":{"food":"negative"}}
+{"id":"h045","lang":"en","text":"Kayaking through the caves was unforgettable and the cooking class was so much fun.","labels":{"activities":"positive"}}
+{"id":"h046","lang":"en","text":"The itinerary had a perfect mix of sights, free time and little surprises.","labels":{"activities":"positive"}}
+{"id":"h047","lang":"vi","text":"Lịch trình hay, được trải nghiệm làm gốm và đi thuyền rất thú vị.","labels":{"activities":"positive"}}
+{"id":"h048","lang":"vi","text":"cac hoat dong vui, tre con thich lam","labels":{"activities":"positive"}}
+{"id":"h049","lang":"en","text":"Some stops were interesting, others felt like filler.","labels":{"activities":"neutral"}}
+{"id":"h050","lang":"en","text":"The program was pretty standard for this kind of trip.","labels":{"activities":"neutral"}}
+{"id":"h051","lang":"vi","text":"Các điểm tham quan bình thường, có chỗ hay chỗ không.","labels":{"activities":"neutral"}}
+{"id":"h052","lang":"en","text":"Half the advertised visits were cancelled and replaced with long shopping stops.","labels":{"activities":"negative"}}
+{"id":"h053","lang":"en","text":"We spent more time queueing than seeing anything. The schedule was badly planned.","labels":{"activities":"negative"}}
+{"id":"h054","lang":"vi","text":"Lịch trình chạy như ma đuổi, đến đâu cũng chỉ kịp chụp vài tấm ảnh.","labels":{"activities":"negative"}}
+{"id":"h055","lang":"vi","text":"bo bot diem tham quan ma khong bao truoc, chan","labels":{"activities":"negative"}}
+{"id":"h056","lang":"en","text":"For what was included this was a bargain. We'd have paid much more booking it ourselves.","labels":{"valueForMoney":"positive"}}
+{"id":"h057","lang":"en","text":"Excellent value, no hidden extras at all.","labels":{"valueForMoney":"positive"}}
+{"id":"h058","lang":"vi","text":"Giá hợp lý, đáng đồng tiền bát gạo.","labels":{"valueForMoney":"positive"}}
+{"id":"h059","lang":"vi","text":"gia re ma chat luong, se quay lai","labels":{"valueForMoney":"positive"}}
+{"id":"h060","lang":"en","text":"Price was about what you'd expect for this kind of tour.","labels":{"valueForMoney":"neutral"}}
+{"id":"h061","lang":"vi","text":"Giá cả tương đối, không rẻ cũng không đắt.","labels":{"valueForMoney":"neutral"}}
+{"id":"h062","lang":"en","text":"Way overpriced. Entrance fees and tips we thought were included turned out to be extra.","labels":{"valueForMoney":"negative"}}
+{"id":"h063","lang":"en","text":"Not worth the money, we could have done the same trip for half the price.","labels":{"valueForMoney":"negative"}}
+{"id":"h064","lang":"vi","text":"Giá quá cao so với chất lượng, phát sinh thêm nhiều khoản.","labels":{"valueForMoney":"negative"}}
+{"id":"h065","lang":"vi","text":"dat qua, ko xung dang voi so tien bo ra","labels":{"valueForMoney":"negative"}}
+{"id":"h066","lang":"en","text":"Fantastic guide, but the hotel was a real letdown, noisy and dirty.","labels":{"guide":"positive","accommodation":"negative"}}
+{"id":"h067","lang":"en","text":"The food was incredible, shame about the clapped-out bus.","labels":{"food":"positive","transportation":"negative"}}
+{"id":"h068","lang":"en","text":"Activities were brilliant although the price felt steep for what we got.","labels":{"activities":"positive","valueForMoney":"negative"}}
+{"id":"h069","lang":"en","text":"Lovely hotel, but our guide clearly didn't want to be there.","labels":{"accommodation":"positive","guide":"negative"}}
+{"id":"h070","lang":"vi","text":"Hướng dẫn viên tuyệt vời nhưng đồ ăn thì quá tệ.","labels":{"guide":"positive","food":"negative"}}
+{"id":"h071","lang":"vi","text":"ks dep, nhung lich trinh qua day, met ngoi","labels":{"accommodation":"positive","activities":"negative"}}
+{"id":"h072","lang":"vi","text":"Giá rẻ thật nhưng xe đưa đón thì chật chội, nóng nực.","labels":{"valueForMoney":"positive","transportation":"negative"}}
+{"id":"h073","lang":"en","text":"Comfortable coach the whole way, but the meals were forgettable at best.","labels":{"transportation":"positive","food":"negative"}}
+{"id":"h074","lang":"en","text":"Great value for money even if the hotel was just average.","labels":{"valueForMoney":"positive","accommodation":"neutral"}}
+{"id":"h075","lang":"en","text":"The excursions were dull, though our guide tried hard to keep spirits up.","labels":{"activities":"negative","guide":"positive"}}
+{"id":"h076","lang":"en","text":"Superb guide, superb food, and the boat trip at sunset was magical.","labels":{"guide":"positive","food":"positive","activities":"positive"}}
+{"id":"h077","lang":"en","text":"Bad hotel, bad bus, and far too expensive. Avoid.","labels":{"accommodation":"negative","transportation":"negative","valueForMoney":"negative"}}
+{"id":"h078","lang":"vi","text":"Mọi thứ đều ổn, hdv vui vẻ, khách sạn sạch, đồ ăn ngon.","labels":{"guide":"positive","accommodation":"positive","food":"positive"}}
+{"id":"h079","lang":"vi","text":"xe on, an uong binh thuong, gia hoi cao","labels":{"transportation":"positive","food":"neutral","valueForMoney":"negative"}}
+{"id":"h080","lang":"en","text":"The cooking class was okay, but dinner afterwards was the best meal of the trip.","labels":{"activities":"neutral","food":"positive"}}
+{"id":"h081","lang":"en","text":"Not cheap, not a rip-off either. Roughly fair for a week with most meals included.","labels":{"valueForMoney":"neutral"}}

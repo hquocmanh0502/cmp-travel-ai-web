@@ -15,6 +15,8 @@ import ContactManagement from "./pages/ContactManagement";
 import Newsletter from "./pages/Newsletter/Newsletter";
 import Revenue from "./pages/Revenue/Revenue";
 import Settings from "./pages/Settings/Settings";
+import ReviewInsights from "./pages/ML/ReviewInsights";
+import CustomerSegments from "./pages/ML/CustomerSegments";
 import Login from "./pages/Login";
 import { Toaster } from 'react-hot-toast';
 import { verifyAdminSession, onSessionExpired } from "./utils/auth";
@@ -57,7 +59,7 @@ export default function App() {
     return <Login onSuccess={setAdmin} />;
   }
 
-  const title = active === "dashboard" ? "Dashboard" : active[0].toUpperCase() + active.slice(1);
+  const title = active === "dashboard" ? "Dashboard" : active.split("-").map(w => w[0].toUpperCase() + w.slice(1)).join(" ");
 
   return (
     <div className="min-h-screen bg-slate-50 text-gray-800 overflow-x-hidden">
@@ -80,8 +82,10 @@ export default function App() {
             {active === "contact-management" && <ContactManagement />}
             {active === "newsletter" && <Newsletter />}
             {active === "revenue" && <Revenue />}
+            {active === "review-insights" && <ReviewInsights />}
+            {active === "customer-segments" && <CustomerSegments />}
             {active === "settings" && <Settings />}
-            {!["dashboard", "bookings", "tours", "users", "hotels", "reviews", "blog", "tour-guides", "spam-dashboard", "ban-management", "contact-management", "newsletter", "revenue", "settings"].includes(active) && (
+            {!["dashboard", "bookings", "tours", "users", "hotels", "reviews", "blog", "tour-guides", "spam-dashboard", "ban-management", "contact-management", "newsletter", "revenue", "review-insights", "customer-segments", "settings"].includes(active) && (
               <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
                 Coming soon: {active}
               </div>

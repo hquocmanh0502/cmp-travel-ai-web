@@ -15,7 +15,9 @@ import {
   MdBlock,
   MdEmail,
   MdMailOutline,
-  MdCardTravel
+  MdCardTravel,
+  MdInsights,
+  MdGroups
 } from "react-icons/md";
 
 function Sidebar({ active, setActive }) {
@@ -33,6 +35,8 @@ function Sidebar({ active, setActive }) {
     { id: "newsletter", label: "Newsletter", icon: MdMailOutline },
     { id: "blog", label: "Blog", icon: MdArticle },
     { id: "revenue", label: "Revenue", icon: MdAttachMoney },
+    { id: "review-insights", label: "Review Insights", icon: MdInsights },
+    { id: "customer-segments", label: "Customer Segments", icon: MdGroups },
     { id: "settings", label: "Settings", icon: MdSettings },
   ];
 

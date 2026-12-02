@@ -5,6 +5,7 @@ const Comment = require('../models/Comment');
 const { PUBLIC_REVIEW, isPublicReply } = require('../services/reviewService');
 const Booking = require('../models/Booking');
 const User = require('../models/User');
+const reviewAspects = require('../services/reviewAspects');
 const UserBan = require('../models/UserBan');
 const replyModerationService = require('../services/replyModerationService');
 const RealTimeSpamFilter = require('../middleware/realTimeSpamFilter');
@@ -234,6 +235,14 @@ router.post('/', authenticate, async (req, res) => {
         groupSize: booking.numberOfPeople
       }
     });
+
+    // Mo hinh A: cam xuc theo khia canh. Loi mo hinh khong duoc chan viec gui danh gia.
+    try {
+      const scores = reviewAspects.toAspectScores(reviewAspects.analyze(content.text));
+      if (Object.keys(scores).length) newComment.set('aiAnalysis.aspectSentiments', scores);
+    } catch (e) {
+      console.error('⚠️ reviewAspects:', e.message);
+    }
 
     await newComment.save();
 

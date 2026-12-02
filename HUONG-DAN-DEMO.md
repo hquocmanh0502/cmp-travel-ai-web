@@ -48,7 +48,7 @@
  2'  Mở đầu: bài toán + kiến trúc
  8'  PHẦN A: Smart Tour (ghép tour, chấm điểm, giải thích, đặt cả chuyến)
 10'  PHẦN B: Chatbot (giá thật, ghép tour trong chat, đặt tour, nhớ ngữ cảnh, chống bịa, nhớ sở thích)
- 3'  PHẦN C: Dashboard admin (chuyến khởi hành, hoàn tiền, review theo tour)
+ 6'  PHẦN C: Dashboard admin (chuyến khởi hành, hoàn tiền, review theo tour) + ML (Review Insights, Customer Segments)
  3'  PHẦN D: Machine Learning (bộ định tuyến chatbot, chạy trực tiếp trong terminal)
  2'  Kỹ thuật & kiểm thử (số liệu test), hỏi đáp
 ```
@@ -284,7 +284,7 @@ Chi tiết câu hỏi bẫy: `HOI-DAP-BAO-VE.md` mục 5.14 và 7.1.
 
 ---
 
-## 4. PHẦN C: Dashboard admin (3 phút)
+## 4. PHẦN C: Dashboard admin (3 phút + 3 phút ML)
 
 | Màn hình | Làm | Điểm hay |
 |---|---|---|
@@ -294,6 +294,32 @@ Chi tiết câu hỏi bẫy: `HOI-DAP-BAO-VE.md` mục 5.14 và 7.1.
 | **Reviews** | Cuộn danh sách | **Nhóm theo tour (A→Z)**, mới nhất trước trong từng tour |
 
 **Nói:** "Trước đây dashboard và web lệch nhau, ví dụ admin đổi giá nhưng web vẫn thu giá cũ, hay giảm giá nhóm hiện trên dashboard mà không áp dụng. Em đã rà và thống nhất **một nguồn sự thật**."
+
+### C2. Machine Learning trên dashboard (3 phút)
+
+> Trước khi demo nhớ nói: **dữ liệu là mô phỏng** (khoảng 300 khách, 1.100+ booking; trang Review Insights tính trên 808 đánh giá, trong đó 794 do Gemini viết theo kịch bản, phần còn lại là đánh giá thật; số liệu đổi nhẹ mỗi lần nạp lại dữ liệu, xem trang trước khi nói). Báo cáo đầy đủ: `backend/reports/review-aspects-eval.md`, `backend/reports/customer-segments-eval.md`.
+
+**Review Insights** (mô hình A: cảm xúc theo 6 khía cạnh: HDV, khách sạn, di chuyển, ăn uống, hoạt động, giá)
+
+| Làm | Nói |
+|---|---|
+| Mở trang, chỉ vào bảng nhiệt | "Mỗi đánh giá được tách thành 6 khía cạnh, mỗi khía cạnh khen / trung tính / chê. Ô càng đậm thì tour đó bị chê khía cạnh đó càng nhiều, ví dụ Porto bị chê **di chuyển** khoảng 60%. Admin biết ngay phải sửa gì ở tour nào thay vì đọc từng bình luận." |
+| Gõ vào ô **Try the model**: `Hướng dẫn viên nhiệt tình nhưng khách sạn hơi bẩn` | "Một câu vừa khen vừa chê: mô hình tách theo mệnh đề nên HDV là **khen**, khách sạn là **chê**. Gõ không dấu hay tiếng Anh cũng được." |
+| Cuộn tới **Contradicting reviews** | "Đánh giá 5 sao nhưng có ý chê (hoặc 1 sao nhưng có ý khen). Số sao không nói hết, đây là những đánh giá admin nên đọc trước." |
+
+Số liệu (nếu thầy hỏi): TF-IDF + hồi quy logistic, kiểm tra chéo **chia theo tour** (tour kiểm tra không có lúc học): F1 cặp (khía cạnh + cực đúng cả hai) **79,9%**, so với từ điển từ khoá 48,4%. Trên **tập kiểm tra 81 câu viết riêng** (ngắn, có câu không dấu, viết tắt; soạn với sự hỗ trợ của trợ lý AI Claude, không lấy từ Gemini) mô hình chỉ đạt **49,7%**, thấp hơn từ điển (61,0%). Nói thẳng ba điều:
+- Từ điển từ khoá được soạn **sau** khi đã có tập này, bởi cùng người soạn tập, nên bị lợi thế.
+- Em đã **xem lỗi trên chính tập này** rồi mới thêm 300 đánh giá ngắn và cách tính cực theo mệnh đề. Với dữ liệu hiện tại hai thay đổi đó **không cải thiện** điểm trên tập này (bản chỉ học đánh giá dài: 50,2%; bản dùng trên dashboard: 49,7%); cách theo mệnh đề vẫn được giữ vì thắng trên kiểm tra chéo và sửa đúng câu trộn khen/chê. Vì đã xem tập này khi chỉnh, con số **không phải ước lượng độc lập**; muốn có ước lượng độc lập cần một tập mới được khoá trước khi chỉnh.
+- Mô hình học từ đánh giá Gemini dài nên còn yếu với câu rất ngắn, viết tắt. Đây là hướng cải thiện khi có dữ liệu thật.
+
+**Customer Segments** (mô hình B: phân nhóm khách theo RFM + K-Means)
+
+| Làm | Nói |
+|---|---|
+| Chỉ vào các thẻ nhóm | "Mỗi khách được tính R (bao lâu chưa đặt), F (số lần đặt), M (tổng chi), chi trung bình và tỷ lệ huỷ, rồi K-Means chia 5 nhóm. Nhóm **VIP trung thành** chỉ 60 khách nhưng mang về **hơn một nửa doanh thu** (51,5%). Mỗi nhóm có sẵn **gợi ý hành động**." |
+| Chỉ biểu đồ phân tán, bấm thẻ **At risk** | "Trục ngang là số ngày từ lần đặt cuối, trục dọc là tổng chi. Nhóm **Sắp rời bỏ** từng chi khá nhiều nhưng đã lâu không quay lại: đây là danh sách để gửi mã giảm giá." Bấm **Export Excel** để lấy danh sách gửi email. |
+
+Số liệu (nếu thầy hỏi): chọn k trong 4–7 theo silhouette (k = 5, **0,359**; luật RFM ngũ phân vị chỉ 0,194). Nhóm "Hay huỷ tour" do mô hình tự tìm ra (tỷ lệ huỷ khoảng 25%), em đặt tên theo tâm cụm. ARI so với kiểu khách đã sinh là 0,446, nhưng **đó là đáp án do chính em sinh**, chỉ cho thấy mô hình tìm lại được cấu trúc, không phải độ chính xác trên khách thật.
 
 ---
 

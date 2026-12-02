@@ -36,6 +36,29 @@ npm install   # lần đầu
 npm run dev
 ```
 
+**Dữ liệu mô phỏng cho ML dashboard** (khoảng 300 khách, 1.100+ booking trong 18 tháng, khoảng 730 đánh giá do Gemini viết; thiết kế tại `docs/superpowers/specs/2026-12-02-dashboard-ml-data-design.md`). Đây là **dữ liệu mô phỏng**, phải nói rõ khi trình bày.
+
+- **Chạy lại 1–2 ngày trước buổi bảo vệ.** Dashboard tính "30 ngày gần nhất" theo ngày xem, nên cần dịch dữ liệu về hôm nay. Đánh giá được lấy lại từ đệm, không gọi Gemini:
+  ```
+  cd backend
+  node scripts/seed-ml-data.js
+  node scripts/seed-ml-reviews.js
+  ```
+- **Xem trước, không ghi gì:** thêm `--dry-run`.
+- **Gỡ toàn bộ dữ liệu mô phỏng:** `node scripts/seed-ml-data.js --clean`. Lệnh này trả lại số ghế, và có sao lưu trong `backend/backups/`.
+- Nếu `seed-ml-reviews.js` báo đệm còn thiếu (ít gặp), cần `CHAT_PROVIDER=gemini` để sinh phần thiếu.
+
+**Hai mô hình ML của dashboard** (trang *Review Insights* và *Customer Segments*; thiết kế tại `docs/superpowers/specs/2026-12-02-dashboard-ml-models-design.md`). Cần Python 3 + scikit-learn.
+
+- **Huấn luyện lại** (ghi `model.json` và báo cáo trong `backend/reports/`):
+  ```
+  cd backend
+  npm run train:reviews     # mô hình A: cảm xúc theo khía cạnh (vài phút, chỉ đọc file, không cần DB)
+  npm run train:segments    # mô hình B: phân nhóm khách (đọc booking từ DB)
+  ```
+- **Sau mỗi lần nạp lại dữ liệu mô phỏng** (`seed-ml-data.js`), chạy lại `npm run train:segments`: tâm cụm và tên nhóm phụ thuộc dữ liệu. Mô hình A không cần chạy lại.
+- Thiếu `model.json` thì hai trang báo "Model not trained yet" (API trả 503), các trang khác vẫn chạy bình thường.
+
 **Nhà cung cấp LLM (`CHAT_PROVIDER` trong `backend/.env`):** `gemini` dùng key Google AI Studio miễn phí (`GEMINI_API_KEY`) để thử nghiệm hằng ngày (model `gemini-flash-lite-latest`, RAG tìm theo từ khoá). **Trước buổi bảo vệ đổi thành `openai`** (`OPENAI_API_KEY` có credit): demo và mọi bài đo (`eval-chat-verify`, `eval-chat-router`) phải chạy trên gpt-4o / gpt-4o-mini.
 
 **Bộ định tuyến ML của chatbot:** đặt `CHAT_ROUTER=tools` (chỉ gửi công cụ cần thiết) hoặc `CHAT_ROUTER=full` (thêm chọn model theo nhóm) trong `backend/.env`. Mặc định `off`.
