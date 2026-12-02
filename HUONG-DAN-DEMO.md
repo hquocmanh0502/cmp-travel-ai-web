@@ -277,7 +277,7 @@ Có thể gõ tự do: `node ml/router/demo.js` (Enter để phân loại, bắt
 
 Nói rõ (đừng để hội đồng tự phát hiện):
 - Tập huấn luyện 720 câu **do LLM sinh**; con số chính là tập **câu hỏi thật**.
-- Tiết kiệm token mới là **ước tính** cho prompt hệ thống + mô tả công cụ ở lần gọi đầu (22–38%). Chi phí thật đo bằng `scripts/eval-chat-router.js` (ghi kết quả vào đây nếu đã chạy).
+- Tiết kiệm token mới là **ước tính** cho prompt hệ thống + mô tả công cụ ở lần gọi đầu (22–39%). Chi phí thật đo bằng `scripts/eval-chat-router.js` (ghi kết quả vào đây nếu đã chạy).
 - Công tắc `CHAT_ROUTER` mặc định **off**; chỉ bật khi bài đo đầu cuối cho thấy chất lượng không giảm.
 
 Chi tiết câu hỏi bẫy: `HOI-DAP-BAO-VE.md` mục 5.14 và 7.1.

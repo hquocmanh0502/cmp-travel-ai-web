@@ -481,7 +481,7 @@ Bộ 23 câu có cả các lỗi từng gặp (bỏ mất Maldives, trả lời 
 
 ### 5.13 "Chi phí một câu trả lời?"
 
-Khoảng **1–3 cent** với gpt-4o (prompt có định nghĩa công cụ và 1–3 lần gọi model). Đổi sang gpt-4o-mini (rẻ hơn khoảng 15 lần) chỉ bằng biến `CHAT_MODEL`. Tạo embedding cho toàn bộ 405 đoạn tốn vài cent và mất 8 giây. Bộ định tuyến ML (mục 5.14) ước tính cắt 22–38% phần prompt hệ thống + mô tả công cụ ở lần gọi đầu (chưa đo trên tổng token/chi phí thật).
+Khoảng **1–3 cent** với gpt-4o (prompt có định nghĩa công cụ và 1–3 lần gọi model). Đổi sang gpt-4o-mini (rẻ hơn khoảng 15 lần) chỉ bằng biến `CHAT_MODEL`. Tạo embedding cho toàn bộ 405 đoạn tốn vài cent và mất 8 giây. Bộ định tuyến ML (mục 5.14) ước tính cắt 22–39% phần prompt hệ thống + mô tả công cụ ở lần gọi đầu (chưa đo trên tổng token/chi phí thật).
 
 ### 5.14 "Bộ định tuyến ML là gì? Đây là phần Machine Learning của đồ án"
 
@@ -489,7 +489,7 @@ Khoảng **1–3 cent** với gpt-4o (prompt có định nghĩa công cụ và 1
 
 ```
 câu hỏi ─► mô hình nhỏ ─► { nhóm, độ tin cậy }
-             ├─ chắc chắn (≥ 0,71) và không phải câu tiếp nối ─► bộ công cụ của nhóm (+ model của nhóm)
+             ├─ chắc chắn (≥ 0,67) và không phải câu tiếp nối ─► bộ công cụ của nhóm (+ model của nhóm)
              └─ còn lại ─► 12 công cụ + gpt-4o, y như trước (đường lui an toàn)
 ```
 
@@ -509,9 +509,9 @@ câu hỏi ─► mô hình nhỏ ─► { nhóm, độ tin cậy }
 |---|---|---|---|
 | Luật từ khoá (baseline) | 41,9% | 48,1% | 66,1% |
 | Hồi quy logistic | 76,1% | 66,7% | 92,9% |
-| **SVM (được chọn)** | **79,4%** | **77,8% (21/27)** | **94,6% (53/56)** |
+| **SVM (được chọn)** | **80,3%** | **77,8% (21/27)** | **94,6% (53/56)** |
 
-**Đo lợi ích (chưa cần OpenAI), nói đúng phạm vi:** với quyết định thật của router, 41–70% câu được định tuyến (tuỳ câu là lượt đầu hay đã có lượt trước). Phần **prompt hệ thống + mô tả công cụ của lần gọi đầu** giảm **22–38%** (3.559 → khoảng 2.200–2.800 token; đếm bằng tiktoken `cl100k_base`, không phải bộ mã của gpt-4o). Đây **chưa phải** % tiết kiệm trên tổng token hay chi phí mỗi câu trả lời: chưa tính lịch sử, kết quả công cụ và các lần gọi sau. Con số thật sẽ có khi chạy `scripts/eval-chat-router.js` (so từng cặp câu ở 3 chế độ) với credit OpenAI.
+**Đo lợi ích (chưa cần OpenAI), nói đúng phạm vi:** với quyết định thật của router, 41–72% câu được định tuyến (tuỳ câu là lượt đầu hay đã có lượt trước). Phần **prompt hệ thống + mô tả công cụ của lần gọi đầu** giảm **22–39%** (3.559 → khoảng 2.200–2.800 token; đếm bằng tiktoken `cl100k_base`, không phải bộ mã của gpt-4o). Đây **chưa phải** % tiết kiệm trên tổng token hay chi phí mỗi câu trả lời: chưa tính lịch sử, kết quả công cụ và các lần gọi sau. Con số thật sẽ có khi chạy `scripts/eval-chat-router.js` (so từng cặp câu ở 3 chế độ) với credit OpenAI.
 
 **Câu hỏi bẫy có thể gặp:**
 - *"Dữ liệu huấn luyện do AI sinh thì có ý nghĩa gì?"* → Vì vậy con số chính là **tập câu thật** (21/27 = 77,8%, gấp 1,6 lần baseline luật). Đây là cách làm phổ biến khi chưa có log (chưng cất kiến thức từ LLM). Khi router bật, nhãn dự đoán của từng câu được ghi vào log hội thoại; người kiểm tra gán nhãn đúng cho log đó rồi huấn luyện lại bằng `npm run train:router`. Tập thật còn nhỏ và thiếu vài nhóm (không có câu báo giá, hoàn tiền), nên cần tập hội thoại mới để có ước lượng độc lập.
@@ -551,7 +551,7 @@ câu hỏi ─► mô hình nhỏ ─► { nhóm, độ tin cậy }
 |---|---|---|---|
 | Luật từ khoá (baseline) | 41,9% | 48,1% (13/27) | 66,1% (37/56) |
 | Hồi quy logistic | 76,1% | 66,7% (18/27) | 92,9% (52/56) |
-| **SVM (được chọn)** | **79,4%** | **77,8% (21/27)** | **94,6% (53/56)** |
+| **SVM (được chọn)** | **80,3%** | **77,8% (21/27)** | **94,6% (53/56)** |
 
 (độ chính xác; tập thật có 32 câu, 5 câu tiếp nối không tính)
 

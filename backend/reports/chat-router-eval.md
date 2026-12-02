@@ -2,13 +2,13 @@
 
 ## 1. Phân loại ý định
 
-> Sinh bởi `python backend/ml/router/train.py` lúc 2026-12-02T05:53:12.332046+00:00.
+> Sinh bởi `python backend/ml/router/train.py` lúc 2026-12-02T16:14:25.123167+00:00.
 > Tập huấn luyện gồm 720 câu do LLM sinh. Mỗi câu được dự đoán một lần ngoài fold trong 5 fold phân tầng theo 714 nhóm. Có 10 câu thuộc 4 nhóm nhiều câu. Mỗi cặp cùng nhãn có Jaccard 3-gram ký tự ≥ 0,6 được nối vào cùng nhóm, kể cả qua một chuỗi liên kết.
 > Các chỉ số ngoài fold mô tả tập dùng để chọn C, họ mô hình và ngưỡng. Hai tập kiểm tra chỉ dùng để chấm điểm.
 > Chấm 27 câu thật và 56 câu viết tay. Loại 5 câu thật mang nhãn `context` khỏi cả hai chỉ số.
 
 **Giới hạn phương pháp (cần nêu khi trình bày):**
-- Python huấn luyện với Unicode 13.0.0. Với ký tự được bổ sung sau phiên bản này, Node.js có thể chuẩn hóa hoặc phân loại khác Python, dẫn đến xác suất dự đoán khác nhau.
+- Python huấn luyện với Unicode 15.0.0. Với ký tự được bổ sung sau phiên bản này, Node.js có thể chuẩn hóa hoặc phân loại khác Python, dẫn đến xác suất dự đoán khác nhau.
 - Người viết tập huấn luyện đã nhìn thấy các câu kiểm tra. `check_data.py` chỉ chặn câu trùng hoặc gần trùng (Jaccard 3-gram ký tự ≥ 0,6), không chặn được việc diễn đạt cùng ý.
 - Bảng nhãn → công cụ (`labels.json`) đã được mở rộng **sau khi xem lỗi trên chính các tập kiểm tra này**. Vì vậy chỉ số "câu được định tuyến có đủ công cụ" trên các tập này là kết quả sau chỉnh, không phải ước lượng độc lập cho khách mới.
 - Tập thật nhỏ (27 câu được chấm) và không có câu nào mang nhãn chính `price`, `refund`, `my_bookings`, `travel_knowledge`.
@@ -104,9 +104,9 @@ Prompt hệ thống: **1236** token. Mô tả 12 công cụ: **2323** token. G�
 
 | Kịch bản | Tập | Số câu | Được định tuyến | Lý do đi đường lui | Token TB/lần gọi (hiện tại → có router) | Tiết kiệm phần công cụ | Tiết kiệm cả prompt | Cận trên (mọi câu được định tuyến) |
 |---|---|---|---|---|---|---|---|---|
-| lượt đầu | test_real.jsonl | 32 | 22 (69%) | compound request: 2, low confidence: 8 | 3559 → 2220 | 57.6% | 37.6% | 52.6% |
-| lượt đầu | test_handwritten.jsonl | 56 | 39 (70%) | compound request: 11, low confidence: 6 | 3559 → 2365 | 51.4% | 33.5% | 47.5% |
-| đã có lượt trước | test_real.jsonl | 32 | 13 (41%) | compound request: 2, follow-up: 12, low confidence: 5 | 3559 → 2768 | 34.0% | 22.2% | 52.6% |
-| đã có lượt trước | test_handwritten.jsonl | 56 | 35 (62%) | compound request: 11, follow-up: 4, low confidence: 6 | 3559 → 2497 | 45.7% | 29.8% | 47.5% |
+| lượt đầu | test_real.jsonl | 32 | 23 (72%) | compound request: 2, low confidence: 7 | 3559 → 2174 | 59.6% | 38.9% | 52.1% |
+| lượt đầu | test_handwritten.jsonl | 56 | 40 (71%) | compound request: 11, low confidence: 5 | 3559 → 2337 | 52.6% | 34.3% | 47.5% |
+| đã có lượt trước | test_real.jsonl | 32 | 13 (41%) | compound request: 2, follow-up: 12, low confidence: 5 | 3559 → 2768 | 34.0% | 22.2% | 52.1% |
+| đã có lượt trước | test_handwritten.jsonl | 56 | 36 (64%) | compound request: 11, follow-up: 4, low confidence: 5 | 3559 → 2469 | 46.9% | 30.6% | 47.5% |
 
 Mô tả công cụ lớn nhất: `plan_trip` 516, `quote_price` 240, `get_guide_options` 220 token.
