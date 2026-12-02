@@ -52,7 +52,8 @@ function reviewInsights(comments, analyzeFn) {
     .sort((x, y) => y.negative - x.negative || y.share - x.share);
 
   contradictions.sort((x, y) => y.confidence - x.confidence);
-  return { heatmap, topComplaints, contradictions: contradictions.slice(0, MAX_CONTRADICTIONS), totalContradictions: contradictions.length };
+  return { heatmap, topComplaints, contradictions: contradictions.slice(0, MAX_CONTRADICTIONS),
+    totalContradictions: contradictions.length, contradictingReviews: new Set(contradictions.map(c => c.commentId)).size };
 }
 
 const mean = xs => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : 0);

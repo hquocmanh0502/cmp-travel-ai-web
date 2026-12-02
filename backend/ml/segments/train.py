@@ -125,6 +125,11 @@ def ari(labels, ids, personas):
     return adjusted_rand_score([p for _, p in pairs], [l for l, _ in pairs]) if pairs else None, len(pairs)
 
 
+def num(x):
+    """So lieu co the thieu (silhouette khi luat chi ra 1 nhom, ARI khi khong co persona)."""
+    return "không xác định" if x is None else f"{x:.3f}"
+
+
 def fmt(x, nd=0):
     return f"{x:,.{nd}f}".replace(",", " ")
 
@@ -159,9 +164,9 @@ def main():
                  logFeatures=LOG_FEATURES, scaler=dict(mean=scaler.mean_.tolist(), scale=scaler.scale_.tolist()),
                  centroids=km.cluster_centers_.tolist(), centersOriginal=centers.tolist(), names=names, actions=actions,
                  sizes=[int((km.labels_ == c).sum()) for c in range(k)], metrics=metrics)
-    (HERE / "model.json").write_text(json.dumps(model, ensure_ascii=False, indent=1), encoding="utf-8")
     report(model, X, labels, rules, ids, personas, n_ari)
-    print(f"Chon k={k} (silhouette {sil:.3f}); luat RFM {rule_sil:.3f}; ARI K-Means {km_ari:.3f}, luat {rule_ari:.3f}")
+    (HERE / "model.json").write_text(json.dumps(model, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"Chon k={k} (silhouette {sil:.3f}); luat RFM {num(rule_sil)}; ARI K-Means {num(km_ari)}, luat {num(rule_ari)}")
     print("Nhom:", ", ".join(f"{n} ({s})" for n, s in zip(names, model["sizes"])))
 
 
@@ -190,8 +195,8 @@ def report(model, X, labels, rules, ids, personas, n_ari):
           "hành động khác nhau; k = 2–3 có thể có silhouette cao hơn nhưng chỉ tách \"mua nhiều / mua ít\", không dùng được.", "",
           "## 2. So với baseline luật RFM", "",
           "| Phương pháp | Silhouette (cùng không gian chuẩn hoá) | ARI so với kiểu hành vi đã sinh |", "|---|---:|---:|",
-          f"| Luật RFM ngũ phân vị (baseline) | {m['ruleSilhouette']:.3f} | {m['ruleAriVsPersona']:.3f} |",
-          f"| **K-Means (k = {m['k']})** | {m['silhouette']:.3f} | {m['ariVsPersona']:.3f} |", "",
+          f"| Luật RFM ngũ phân vị (baseline) | {num(m['ruleSilhouette'])} | {num(m['ruleAriVsPersona'])} |",
+          f"| **K-Means (k = {m['k']})** | {num(m['silhouette'])} | {num(m['ariVsPersona'])} |", "",
           f"ARI tính trên {n_ari} khách có kiểu hành vi trong `personas.json`. **Đây là đáp án do chính script sinh dữ liệu "
           "tạo ra**, chỉ cho biết mô hình tìm lại được cấu trúc đã cài vào, không phải độ chính xác trên khách thật.", "",
           "## 3. Các nhóm (tâm cụm, đơn vị gốc)", "",

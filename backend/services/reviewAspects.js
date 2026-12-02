@@ -11,6 +11,9 @@ const POLARITIES = ['negative', 'neutral', 'positive'];
 const SCORE = { positive: 1, neutral: 0, negative: -1 };
 const defaultPath = path.resolve(__dirname, '../ml/reviews/model.json');
 let model;
+// Danh gia that toi da vai nghin ky tu; cat de mot van ban rat dai khong chan event loop
+// (suy luan dong bo, ~1,7 ms / danh gia binh thuong).
+const MAX_ANALYZE_CHARS = 2000;
 
 // Giong het CLAUSE_SPLIT trong ml/reviews/train.py (chay tren chuoi da bo dau, chu thuong).
 const CLAUSE_SPLIT = /[.!?;\n]+|(?<![\p{L}\p{N}_])(?:but|however|although|though|whereas|nhung|tuy nhien)(?![\p{L}\p{N}_])/u;
@@ -83,7 +86,8 @@ function clausePolarity(text) {
 }
 
 /** { aspects: { [aspect]: { polarity, confidence, mentionProb } } } | null khi khong co mo hinh. */
-function analyze(text) {
+function analyze(input) {
+  const text = String(input ?? '').slice(0, MAX_ANALYZE_CHARS);
   const raw = probabilities(text);
   if (!raw) return null;
   const aspects = {};
@@ -102,4 +106,4 @@ function toAspectScores(result) {
   return Object.fromEntries(Object.entries(result?.aspects || {}).map(([a, v]) => [a, SCORE[v.polarity]]));
 }
 
-module.exports = { ASPECTS, clauses, loadModel, probabilities, analyze, toAspectScores, hasModel: () => probabilities('') !== null };
+module.exports = { ASPECTS, MAX_ANALYZE_CHARS, clauses, loadModel, probabilities, analyze, toAspectScores, hasModel: () => probabilities('') !== null };

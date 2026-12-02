@@ -213,6 +213,26 @@ test('segments: revenueShare cong lai = 1, "Chua dat tour" = 0', () => {
   assert.deepStrictEqual(out.members['Mua một lần'].map(m => m.userId), ['u3']);
 });
 
+test('A: van ban rat dai chi phan tich MAX_ANALYZE_CHARS ky tu dau (khong chan event loop)', () => {
+  const reviews = require('../services/reviewAspects');
+  reviews.loadModel();
+  assert.strictEqual(reviews.MAX_ANALYZE_CHARS, 2000);
+  const long = 'The guide was great, but the bus was late. '.repeat(3000); // ~130 nghin ky tu, 6000 menh de
+  const t = Date.now();
+  const r = reviews.analyze(long);
+  assert.ok(Date.now() - t < 1500, `mat ${Date.now() - t} ms`);
+  assert.deepStrictEqual(r, reviews.analyze(long.slice(0, reviews.MAX_ANALYZE_CHARS)));
+});
+
+test('insights: dem so DANH GIA mau thuan (mot danh gia che 2 khia canh = 1)', () => {
+  const { reviewInsights } = require('../services/mlInsights');
+  const out = reviewInsights([
+    cmt('hi', 't1', 5, { food: { polarity: 'negative', confidence: 0.9 }, guide: { polarity: 'negative', confidence: 0.8 } }),
+  ], fakeAnalyze);
+  assert.strictEqual(out.totalContradictions, 2);
+  assert.strictEqual(out.contradictingReviews, 1);
+});
+
 test('comment: aiAnalysis.aspectSentiments giu du 6 khia canh (ca valueForMoney)', () => {
   const Comment = require('../models/Comment');
   const { analyze, toAspectScores } = require('../services/reviewAspects');

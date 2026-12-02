@@ -19,6 +19,8 @@ const base = name => name.split(' (')[0];
 const meta = name => SEGMENTS[base(name)] || { en: name, color: '#666666' };
 const money = v => `$${Math.round(v).toLocaleString('en-US')}`;
 const pct = x => `${(x * 100).toFixed(1)}%`;
+// Chi so co the thieu (vd. silhouette khi luat RFM chi ra 1 nhom)
+const num = x => (Number.isFinite(x) ? x.toFixed(2) : 'n/a');
 
 function PointTooltip({ active, payload }) {
   if (!active || !payload?.length) return null;
@@ -66,8 +68,8 @@ const CustomerSegments = () => {
     const rows = data.segments.flatMap(s => (data.members[s.name] || []).map(m => ({
       Segment: meta(s.name).en, 'Segment (VI)': s.name, Name: m.name, Email: m.email,
       'Days since last booking': m.recencyDays ?? '', 'Paid bookings': m.frequency ?? 0,
-      'Total spent': m.monetary ?? 0, 'Avg per trip': m.avgSpend ? Math.round(m.avgSpend) : '',
-      'Cancel rate': m.cancelRate != null ? +(m.cancelRate * 100).toFixed(1) : '', 'Suggested action': s.action,
+      'Total spent': m.monetary ?? 0, 'Avg per trip': m.avgSpend != null ? Math.round(m.avgSpend) : '',
+      'Cancel rate (%)': m.cancelRate != null ? +(m.cancelRate * 100).toFixed(1) : '', 'Suggested action': s.action,
     })));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Members');
@@ -106,12 +108,12 @@ const CustomerSegments = () => {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Customer Segments</h1>
           <p className="text-gray-500 mt-1">
-            RFM + K-Means (k = {m.k}, silhouette {m.silhouette.toFixed(2)} vs {m.ruleSilhouette.toFixed(2)} for rule-based RFM).
+            RFM + K-Means (k = {m?.k ?? 'n/a'}, silhouette {num(m?.silhouette)} vs {num(m?.ruleSilhouette)} for rule-based RFM).
             Segments are recomputed from the latest bookings on every load.
           </p>
         </div>
         <button onClick={exportExcel}
-          className="shrink-0 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">Export Excel</button>
+          className="shrink-0 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">Export all segments (Excel)</button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">

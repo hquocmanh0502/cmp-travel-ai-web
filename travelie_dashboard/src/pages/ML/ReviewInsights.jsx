@@ -199,9 +199,9 @@ const ReviewInsights = () => {
       </div>
 
       <div className="bg-white rounded-lg shadow p-5">
-        <h2 className="text-lg font-semibold text-gray-900">Contradicting reviews ({data.totalContradictions})</h2>
+        <h2 className="text-lg font-semibold text-gray-900">Contradicting reviews ({data.contradictingReviews ?? data.totalContradictions})</h2>
         <p className="text-sm text-gray-500 mb-3">
-          4–5★ reviews with a complaint, or 1–2★ reviews with praise (model confidence ≥ 60%). Worth reading first.
+          4–5★ reviews with a complaint, or 1–2★ reviews with praise (model confidence ≥ 60%); {data.totalContradictions} aspect flags. Worth reading first.
         </p>
         <div className="divide-y divide-gray-100 max-h-[480px] overflow-auto">
           {data.contradictions.map(c => (

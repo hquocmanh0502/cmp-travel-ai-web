@@ -10,6 +10,9 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import tempfile  # noqa: E402
+
+import train  # noqa: E402
 from train import ACTIONS, FEATURES, name_clusters, rfm_rule_segments  # noqa: E402
 
 # recencyDays, frequency, monetary, avgSpend, cancelRate (don vi goc)
@@ -60,6 +63,22 @@ class RuleSegments(unittest.TestCase):
 
     def test_features(self):
         self.assertEqual(FEATURES, ["recencyDays", "frequency", "monetary", "avgSpend", "cancelRate"])
+
+
+class Report(unittest.TestCase):
+    def test_chi_so_none_khong_lam_hong_bao_cao(self):
+        X = CENTERS[:2]
+        model = dict(trainedAt="t", names=["VIP trung thành", "Sắp rời bỏ"], actions=["a", "b"], centersOriginal=X.tolist(),
+                     metrics=dict(k=2, silhouette=0.4, silhouetteByK={"2": 0.4}, ruleSilhouette=None,
+                                  ariVsPersona=None, ruleAriVsPersona=None, nCustomers=2))
+        with tempfile.TemporaryDirectory() as d:
+            old, train.REPORT = train.REPORT, Path(d) / "r.md"
+            try:
+                train.report(model, X, ["VIP trung thành", "Sắp rời bỏ"], ["Khách mới", "Khách mới"], ["u1", "u2"], {}, 0)
+                text = train.REPORT.read_text(encoding="utf-8")
+            finally:
+                train.REPORT = old
+        self.assertIn("không xác định", text)
 
 
 if __name__ == "__main__":

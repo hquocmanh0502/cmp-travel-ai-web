@@ -270,7 +270,7 @@ def report(meta, res):
          + (f" + {meta['nShort']} đánh giá ngắn `data/generated_short.jsonl`" if meta['nShort'] else "") + "), "
          f"{meta['nTours']} tour. Kiểm tra chéo {N_FOLDS} fold **chia theo tour** (tour ở tập kiểm tra không có trong tập huấn luyện).",
          f"> Tập kiểm tra chính: {meta['nHand']} câu viết tay (`data/test_handwritten.jsonl`), "
-         f"{meta['nHandVi']} câu tiếng Việt (có câu không dấu, viết tắt), không dùng để chọn tham số.",
+         f"{meta['nHandVi']} câu tiếng Việt (có câu không dấu, viết tắt); soạn riêng với sự hỗ trợ của trợ lý AI Claude (không do Gemini sinh), không dùng để chọn tham số.",
          f"> Mô hình: TF-IDF word (1,2) + char (2,5), mỗi khía cạnh 2 hồi quy logistic (nhắc tới / cực). C = {meta['C']} chọn theo F1 cặp ngoài fold.", "",
          "## 1. Kết quả chính", "",
          "| Phương pháp | Tập | Phát hiện khía cạnh (micro-F1) | Cực: accuracy | Cực: macro-F1 | F1 cặp (khía cạnh, cực) |",
