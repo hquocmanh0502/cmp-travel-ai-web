@@ -13,7 +13,7 @@ const STARS = { 5: 0.40, 4: 0.28, 3: 0.10, 2: 0.10, 1: 0.12 };
 const OFF_RATE = 0.15;
 const VOICES = ['family_with_kids', 'couple', 'solo', 'senior', 'picky_backpacker', 'terse', 'compares_past_trips'];
 const LENGTHS = { short: 35, medium: 45, long: 20 };
-const LENGTH_HINT = { short: '1-2 sentences', medium: '3-5 sentences', long: '6-9 sentences' };
+const LENGTH_HINT = { tiny: 'ONE short sentence or a fragment of 4-15 words, like a quick comment typed on a phone', short: '1-2 sentences', medium: '3-5 sentences', long: '6-9 sentences' };
 const VI_CHARS = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
 const STAR_TEXT = /\b[1-5]\s*(stars?|sao)\b/i;
 
@@ -62,6 +62,25 @@ function planReviews(completed, rnd) {
   return out;
 }
 
+/**
+ * Danh gia NGAN bo sung cho tap huan luyen: danh gia Gemini dai TB ~320 ky tu, khach
+ * that hay viet 1 cau / vai chu, viet tat, khong dau (ledger: Ruling T1 mo hinh A).
+ * Khoa '<tourId>#s<i>' -> van chia CV theo tour duoc.
+ */
+function shortSpecs(tours, n) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const t = tours[i % tours.length];
+    const key = `${t._id}#s${i}`;
+    const base = specFor(key);
+    const r = rng(hash(key + ':short'));
+    const lang = r() < 0.4 ? 'vi' : 'en';
+    const voice = lang === 'vi' && r() < 0.5 ? 'vi_no_diacritics' : pick(r, VOICES);
+    out.push({ ...base, key, tourName: t.name, pois: (t.attractions || []).slice(0, 2), lang, voice, length: 'tiny' });
+  }
+  return out;
+}
+
 function grams(text) {
   const t = ' ' + text.toLowerCase().replace(/\s+/g, ' ').trim() + ' ';
   const g = new Set();
@@ -77,7 +96,7 @@ function jaccard(a, b) {
 /** Ly do loai (khong dau), null = hop le. accepted: van ban (hoac tap 3-gram) da nhan. */
 function validateText(item, accepted = []) {
   const text = (item.text || '').trim();
-  if (text.length < 40) return 'qua ngan';
+  if (text.length < (item.length === 'tiny' ? 12 : 40)) return 'qua ngan';
   if (!Array.isArray(item.mentioned) || item.mentioned.some(a => !ASPECTS.includes(a))) return 'khia canh khong hop le';
   if (STAR_TEXT.test(text)) return 'nhac so sao';
   const hasVi = VI_CHARS.test(text);
@@ -167,7 +186,7 @@ async function generateTexts(specs, { llm, cacheFile, batch = 5, delayMs = 4500,
     const byId = new Map((items || []).map(it => [String(it.id), it]));
     for (const s of chunk) {
       const it = byId.get(String(keyOf(s)));
-      const cand = it && { lang: s.lang, voice: s.voice, text: String(it.text || '').trim(), mentioned: it.mentioned || [] };
+      const cand = it && { lang: s.lang, voice: s.voice, length: s.length, text: String(it.text || '').trim(), mentioned: it.mentioned || [] };
       const why = cand ? validateText(cand, accepted) : 'thieu trong phan hoi';
       if (why) {
         rejected++;
@@ -189,4 +208,4 @@ async function generateTexts(specs, { llm, cacheFile, batch = 5, delayMs = 4500,
   });
 }
 
-module.exports = { ASPECTS, polarity, planReviews, specFor, validateText, generateTexts, grams, jaccard, buildPrompt };
+module.exports = { ASPECTS, polarity, planReviews, specFor, shortSpecs, validateText, generateTexts, grams, jaccard, buildPrompt };

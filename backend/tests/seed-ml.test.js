@@ -249,6 +249,21 @@ const cases = [
     assert.match(validateText({ ...base, text: base.text + ' 4 sao.' }, []), /so sao/);
     assert.match(validateText(base, [base.text.replace('best', 'nicest')]), /trung/);
     assert.strictEqual(validateText({ ...base, lang: 'vi', voice: 'vi_no_diacritics', text: 'Bua toi o cho dem ben song ngon nhat ca chuyen, gia lai re.' }, []), null);
+    // Danh gia ngan ('tiny'): cho phep tu 12 ky tu
+    assert.strictEqual(validateText({ ...base, length: 'tiny', lang: 'vi', voice: 'vi_no_diacritics', text: 'ks ban, xe cu' }, []), null);
+    assert.match(validateText({ ...base, length: 'tiny', text: 'ok' }, []), /ngan/);
+  }],
+
+  ['reviews: shortSpecs - danh gia ngan, khoa theo tour, nhieu tieng Viet khong dau', () => {
+    const { shortSpecs } = require('../scripts/seed-ml/reviews');
+    const tours = Array.from({ length: 6 }, (_, i) => ({ _id: `t${i}`, name: `Tour ${i}`, attractions: ['A', 'B'] }));
+    const s = shortSpecs(tours, 300);
+    assert.strictEqual(s.length, 300);
+    assert.ok(s.every(x => x.length === 'tiny' && /^t\d#s\d+$/.test(x.key) && x.tourName));
+    assert.strictEqual(new Set(s.map(x => x.key)).size, 300);
+    const vi = s.filter(x => x.lang === 'vi');
+    assert.ok(vi.length / 300 >= 0.35 && vi.length / 300 <= 0.45, `vi ${vi.length}`);
+    assert.ok(vi.filter(x => x.voice === 'vi_no_diacritics').length / vi.length >= 0.4);
   }],
 
   ['plan: cung hat giong -> cung du lieu', () => {

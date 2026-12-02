@@ -1,0 +1,17 @@
+{
+  "_note": "Baseline tu dien (da bo dau, chu thuong). Khia canh = co tu khoa trong menh de; cuc = dem tu khen / che / trung tinh trong menh de do.",
+  "aspects": {
+    "guide": ["guide", "guides", "tour leader", "leader", "guiding", "huong dan vien", "hdv", "huong dan"],
+    "accommodation": ["hotel", "hotels", "room", "rooms", "accommodation", "bed", "beds", "resort", "bungalow", "lodging", "khach san", "ks", "phong", "cho o", "noi o", "luu tru", "cho nghi"],
+    "transportation": ["bus", "coach", "driver", "transfer", "transfers", "transport", "transportation", "train", "minibus", "van", "flight", "ride", "xe", "tai xe", "di chuyen", "dua don", "chuyen bay", "tau"],
+    "food": ["food", "meal", "meals", "dinner", "dinners", "lunch", "lunches", "breakfast", "cuisine", "restaurant", "dish", "dishes", "do an", "an uong", "bua an", "bua toi", "bua trua", "mon an", "am thuc", "an sang"],
+    "activities": ["activities", "activity", "itinerary", "excursion", "excursions", "sightseeing", "schedule", "program", "class", "kayaking", "hoat dong", "lich trinh", "tham quan", "trai nghiem", "diem tham quan"],
+    "valueForMoney": ["price", "value", "money", "cost", "expensive", "cheap", "overpriced", "worth", "bargain", "pricey", "gia", "gia ca", "tien", "dang tien", "chi phi"]
+  },
+  "positive": ["great", "excellent", "amazing", "wonderful", "fantastic", "friendly", "helpful", "clean", "comfortable", "delicious", "tasty", "perfect", "good", "nice", "lovely", "best", "brilliant", "superb", "bargain", "enjoyed", "loved", "love", "beautiful", "knowledgeable", "fun", "punctual", "spotless", "patient", "generous", "memorable", "unforgettable",
+    "tot", "tuyet", "tuyet voi", "nhiet tinh", "sach", "sach se", "ngon", "dep", "hai long", "thoai mai", "de thuong", "chu dao", "hop ly", "vui", "thich", "xin", "dang dong tien", "re", "dung gio", "me"],
+  "negative": ["bad", "terrible", "awful", "dirty", "rude", "late", "slow", "noisy", "bland", "overpriced", "poor", "disappointing", "disappointed", "worst", "broken", "cramped", "smelled", "smell", "unprofessional", "rushed", "boring", "dull", "sick", "horrible", "letdown", "scary", "cold", "expensive", "steep", "tiny",
+    "te", "do", "ban", "cham", "tre", "that vong", "chan", "qua loa", "nong", "chat", "chat choi", "cu", "hong", "dat", "it", "nguoi", "met"],
+  "neutral": ["okay", "ok", "fine", "average", "decent", "alright", "standard", "nothing special", "basic", "binh thuong", "tam", "tam on", "tam duoc", "on", "tuong doi"],
+  "negators": ["not", "never", "no", "khong", "ko", "chang", "chua"]
+}
