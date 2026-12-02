@@ -2827,20 +2827,21 @@ document.addEventListener('DOMContentLoaded', function() {
             const starsHTML = generateStarsHTML(review.content?.rating || 5);
             const date = new Date(review.createdAt).toLocaleDateString();
             
-            // Get user avatar or use default
-            const userAvatar = review.userId?.avatar || 
-                              `https://ui-avatars.com/api/?name=${encodeURIComponent(review.userId?.fullName || 'Anonymous')}&background=ff6600&color=fff&size=50`;
+            // Noi dung nguoi dung -> escapeHtml (js/html-escape.js), tranh XSS luu tru
+            const reviewerName = review.userId?.fullName || 'Anonymous';
+            const fallbackAvatar = initialsAvatar(reviewerName, 'ff6600', 50);
+            const userAvatar = escapeHtml(review.userId?.avatar || fallbackAvatar);
             
             reviewsList.innerHTML += `
-                <div class="review-item" data-rating="${review.content?.rating || 5}">
+                <div class="review-item" data-rating="${Number(review.content?.rating) || 5}">
                     <div class="review-header">
                         <div class="reviewer-info">
                             <img src="${userAvatar}" 
-                                 alt="${review.userId?.fullName || 'Anonymous'}" 
+                                 alt="${escapeHtml(reviewerName)}" 
                                  class="reviewer-avatar"
-                                 onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(review.userId?.fullName || 'Anonymous')}&background=ff6600&color=fff&size=50'">
+                                 onerror="this.src='${escapeHtml(fallbackAvatar)}'">
                             <div class="reviewer-details">
-                                <h6>${review.userId?.fullName || 'Anonymous'}</h6>
+                                <h6>${escapeHtml(reviewerName)}</h6>
                                 <div class="review-date">${date}</div>
                             </div>
                         </div>
@@ -2849,7 +2850,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         </div>
                     </div>
                     <div class="review-content">
-                        ${review.content?.text || 'Great tour experience!'}
+                        ${escapeHtml(review.content?.text || 'Great tour experience!')}
                     </div>
                     ${review.content?.images ? generateReviewPhotosHTML(review.content.images) : ''}
                     <div class="review-actions">
@@ -2881,21 +2882,21 @@ document.addEventListener('DOMContentLoaded', function() {
                             ${review.replies.map(reply => {
                                 // Use userName from backend transformation (includes "CMP Travel" for admin)
                                 const displayName = reply.userName || reply.userId?.fullName || 'Anonymous';
-                                const replyAvatar = reply.userId?.avatar || 
-                                                  `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=4B5563&color=fff&size=40`;
+                                const replyFallback = initialsAvatar(displayName, '4B5563', 40);
+                                const replyAvatar = escapeHtml(reply.userId?.avatar || replyFallback);
                                 return `
                                 <div class="reply-item">
                                     <img src="${replyAvatar}" 
-                                         alt="${displayName}" 
+                                         alt="${escapeHtml(displayName)}" 
                                          class="reply-avatar"
-                                         onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=4B5563&color=fff&size=40'">
+                                         onerror="this.src='${escapeHtml(replyFallback)}'">
                                     <div class="reply-content">
                                         <div class="reply-header">
-                                            <strong>${displayName}</strong>
+                                            <strong>${escapeHtml(displayName)}</strong>
                                             ${reply.isAdmin ? '<span class="admin-badge">Staff</span>' : ''}
                                             <span class="reply-date">${new Date(reply.timestamp).toLocaleDateString()}</span>
                                         </div>
-                                        <p>${reply.text}</p>
+                                        <p>${escapeHtml(reply.text)}</p>
                                     </div>
                                 </div>
                             `}).join('')}
@@ -6073,12 +6074,18 @@ document.addEventListener('DOMContentLoaded', function() {
         return starsHTML;
     }
     
+    /** Anh chu cai dau (ui-avatars); ma hoa ca dau ' de dung duoc trong onerror='...' */
+    function initialsAvatar(name, background, size) {
+        const q = encodeURIComponent(name).replace(/'/g, '%27');
+        return `https://ui-avatars.com/api/?name=${q}&background=${background}&color=fff&size=${size}`;
+    }
+
     function generateReviewPhotosHTML(photos) {
         if (!photos || photos.length === 0) return '';
         
         let photosHTML = '<div class="review-photos">';
         photos.forEach(photo => {
-            photosHTML += `<img src="${photo}" alt="Review Photo" class="review-photo" onclick="openLightbox('${photo}')">`;
+            photosHTML += `<img src="${escapeHtml(photo)}" alt="Review Photo" class="review-photo" onclick="openLightbox(${escapeHtml(JSON.stringify(String(photo)))})">`;
         });
         photosHTML += '</div>';
         

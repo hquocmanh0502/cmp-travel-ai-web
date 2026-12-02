@@ -41,9 +41,10 @@ async function paidByWallet(booking) {
  *
  * @returns {Promise<{ booking, refundAmount, refundRate } | null>} null neu da huy tu truoc
  */
-async function cancelAndRefund(bookingId, { byAdmin = false, reason } = {}) {
+async function cancelAndRefund(bookingId, { byAdmin = false, reason, onlyIf = {} } = {}) {
+  // onlyIf: dieu kien them, kiem tra cung luc voi doi trang thai (vd. het han giu cho)
   const booking = await Booking.findOneAndUpdate(
-    { _id: bookingId, status: { $ne: 'cancelled' } },
+    { ...onlyIf, _id: bookingId, status: { $ne: 'cancelled' } },
     {
       $set: {
         status: 'cancelled',

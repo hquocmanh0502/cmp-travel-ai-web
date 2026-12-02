@@ -69,6 +69,11 @@
             color: white;
         }
 
+        .icon.pending {
+            background: linear-gradient(135deg, #f2a600 0%, #f7c948 100%);
+            color: white;
+        }
+
         h1 {
             font-size: 28px;
             margin-bottom: 15px;
@@ -203,69 +208,7 @@
         </div>
     </div>
 
-    <script>
-        // Parse URL parameters
-        function getUrlParams() {
-            const params = {};
-            const queryString = window.location.search.substring(1);
-            const pairs = queryString.split('&');
-            
-            for (let pair of pairs) {
-                const [key, value] = pair.split('=');
-                params[decodeURIComponent(key)] = decodeURIComponent(value);
-            }
-            
-            return params;
-        }
-
-        // Display result
-        function displayResult(params) {
-            const loading = document.getElementById('loading');
-            const result = document.getElementById('result');
-            const icon = document.getElementById('resultIcon');
-            const title = document.getElementById('resultTitle');
-            const message = document.getElementById('resultMessage');
-            
-            loading.style.display = 'none';
-            result.style.display = 'block';
-
-            // MoMo result codes
-            const resultCode = parseInt(params.resultCode);
-            const isSuccess = resultCode === 0;
-
-            if (isSuccess) {
-                icon.classList.add('success');
-                icon.innerHTML = '✓';
-                title.textContent = 'Nạp tiền thành công!';
-                message.textContent = 'Giao dịch của bạn đã được xử lý thành công. Số dư ví đã được cập nhật.';
-                document.getElementById('status').textContent = 'Thành công';
-            } else {
-                icon.classList.add('failed');
-                icon.innerHTML = '✕';
-                title.textContent = 'Giao dịch thất bại';
-                message.textContent = params.message || 'Giao dịch không thành công. Vui lòng thử lại sau.';
-                document.getElementById('status').textContent = 'Thất bại';
-            }
-
-            // Fill details
-            document.getElementById('orderId').textContent = params.orderId || 'N/A';
-            document.getElementById('amount').textContent = params.amount 
-                ? `${parseInt(params.amount).toLocaleString('vi-VN')} VND`
-                : 'N/A';
-            document.getElementById('time').textContent = new Date().toLocaleString('vi-VN');
-        }
-
-        // Initialize
-        window.addEventListener('DOMContentLoaded', () => {
-            const params = getUrlParams();
-            
-            console.log('MoMo Callback Params:', params);
-            
-            // Simulate processing delay
-            setTimeout(() => {
-                displayResult(params);
-            }, 1500);
-        });
-    </script>
+    <script src="js/api-auth.js"></script>
+    <script src="js/payment-result.js"></script>
 </body>
 </html>

@@ -14,6 +14,17 @@ const { requireAuth, requireAdmin, requireSelfOrAdmin } = require('../middleware
 const { quoteTrip } = require('../services/smartTourService');
 const crypto = require('crypto');
 
+// Khoa thanh toan (Booking.paymentLockedAt). Truoc day route doc "chua tra" roi
+// moi tru vi, nen 3 lan bam cung luc tru tien 3 lan.
+const { PAYMENT_LOCK_MS } = require('../services/bookingExpiryService');
+const payable = (now) => ({
+  status: { $ne: 'cancelled' },
+  paymentStatus: { $nin: ['paid', 'refunded'] },
+  $or: [{ paymentLockedAt: null }, { paymentLockedAt: { $lt: new Date(now - PAYMENT_LOCK_MS) } }]
+});
+const unlockPayment = (filter, stamp) =>
+  Booking.updateMany({ ...filter, paymentLockedAt: stamp }, { $set: { paymentLockedAt: null } });
+
 // Xác thực bằng JWT thật.
 //
 // Bản cũ chỉ base64-decode token rồi tin luôn userId nằm trong đó, nên bất kỳ ai
@@ -58,8 +69,10 @@ router.param('userId', requireSelfOrAdmin('userId'));
 // =============================================
 router.post('/', verifyAuth, async (req, res) => {
   try {
+    // Chu booking = nguoi dang dang nhap. Truoc day lay userId tu form nen dat
+    // duoc tour (giu ghe, huong VIP) duoi ten tai khoan khac.
+    const userId = req.userId;
     const {
-      userId,
       tourId,
       hotelId,
       selectedGuide,
@@ -79,10 +92,10 @@ router.post('/', verifyAuth, async (req, res) => {
     } = req.body;
     
     // Validate required fields
-    if (!userId || !tourId || !checkinDate || !adults) {
+    if (!tourId || !checkinDate || !adults) {
       return res.status(400).json({
         success: false,
-        error: 'Missing required fields: userId, tourId, checkinDate, adults'
+        error: 'Missing required fields: tourId, checkinDate, adults'
       });
     }
     
@@ -382,6 +395,15 @@ router.post('/trip/:tripId/pay-with-wallet', verifyAuth, async (req, res) => {
       return res.status(400).json({ success: false, error: 'Nothing left to pay on this trip' });
     }
 
+    // Giu khoa ca chuyen truoc khi tru vi; khong giu duoc du thi tra lai va tu choi
+    const stamp = new Date();
+    const ids = due.map(b => b._id);
+    const claimed = await Booking.updateMany({ _id: { $in: ids }, ...payable(stamp.getTime()) }, { $set: { paymentLockedAt: stamp } });
+    if (claimed.modifiedCount !== ids.length) {
+      await unlockPayment({ _id: { $in: ids } }, stamp);
+      return res.status(409).json({ success: false, error: 'This trip is already being paid' });
+    }
+
     const amount = due.reduce((s, b) => s + b.totalAmount, 0);
     const names = due.map(b => b.tourName).join(' + ');
     const payResult = await User.updateOne(
@@ -402,6 +424,7 @@ router.post('/trip/:tripId/pay-with-wallet', verifyAuth, async (req, res) => {
       }
     );
     if (payResult.modifiedCount === 0) {
+      await unlockPayment({ _id: { $in: ids } }, stamp);
       const user = await User.findById(req.userId, 'wallet.balance').lean();
       const balance = user?.wallet?.balance || 0;
       return res.status(400).json({
@@ -421,6 +444,7 @@ router.post('/trip/:tripId/pay-with-wallet', verifyAuth, async (req, res) => {
             paymentStatus: 'paid',
             status: 'confirmed',
             paymentMethod: 'cmp_wallet',
+            paymentLockedAt: null,
             'paymentDetails.paidAmount': b.totalAmount,
             'paymentDetails.paidAt': paidAt,
             cmpWalletPayment: {
@@ -811,6 +835,16 @@ router.post('/:bookingId/pay-with-wallet', requireBookingOwner, async (req, res)
       });
     }
 
+    // Giu khoa booking truoc khi tru vi: chi mot request qua duoc buoc nay
+    const stamp = new Date();
+    const claimed = await Booking.findOneAndUpdate(
+      { _id: booking._id, ...payable(stamp.getTime()) },
+      { $set: { paymentLockedAt: stamp } }
+    );
+    if (!claimed) {
+      return res.status(409).json({ success: false, error: 'This booking is already being paid' });
+    }
+
     // Tru tien nguyen tu, kem dieu kien so du van du.
     //
     // Truoc day la kiem tra so du roi moi tru trong buoc rieng, nen hai request
@@ -834,6 +868,7 @@ router.post('/:bookingId/pay-with-wallet', requireBookingOwner, async (req, res)
     );
 
     if (payResult.modifiedCount === 0) {
+      await unlockPayment({ _id: booking._id }, stamp);
       return res.status(400).json({
         success: false,
         error: 'Insufficient wallet balance'
@@ -845,34 +880,37 @@ router.post('/:bookingId/pay-with-wallet', requireBookingOwner, async (req, res)
     const freshUser = await User.findById(user._id, { 'wallet.balance': 1, 'wallet.transactions': { $slice: -1 } }).lean();
     user.wallet.balance = freshUser.wallet.balance;
 
-    // Update booking payment status. paymentMethod la truong o goc schema
-    // (paymentDetails.paymentMethod khong co trong schema -> bi bo im lang)
-    booking.paymentStatus = 'paid';
-    booking.status = 'confirmed';
-    booking.paymentMethod = 'cmp_wallet';
-    booking.paymentDetails = { ...(booking.paymentDetails?.toObject?.() || {}), paidAmount: bookingAmount, paidAt: new Date() };
-    booking.cmpWalletPayment = {
-      transactionId: String(freshUser.wallet.transactions[0]._id),
-      transactionDate: new Date(),
-      amountDeducted: bookingAmount,
-      walletBalanceBefore: walletBalance,
-      walletBalanceAfter: freshUser.wallet.balance,
-      paymentConfirmed: true
-    };
-
-    await booking.save();
+    // updateOne thay vi save(): tien da tru, khong de hook kiem tra so phong
+    // (booking cu) chan buoc ghi "da tra". paymentMethod la truong o goc schema.
+    const paidAt = new Date();
+    await Booking.updateOne({ _id: booking._id }, {
+      $set: {
+        paymentStatus: 'paid',
+        status: 'confirmed',
+        paymentMethod: 'cmp_wallet',
+        paymentLockedAt: null,
+        'paymentDetails.paidAmount': bookingAmount,
+        'paymentDetails.paidAt': paidAt,
+        cmpWalletPayment: {
+          transactionId: String(freshUser.wallet.transactions[0]._id),
+          transactionDate: paidAt,
+          amountDeducted: bookingAmount,
+          walletBalanceBefore: walletBalance,
+          walletBalanceAfter: freshUser.wallet.balance,
+          paymentConfirmed: true
+        }
+      }
+    });
     await recordSpend(user._id, bookingAmount, 1);
 
-    // Populate booking details
-    await booking.populate('tourId', 'name country img rating estimatedCost duration');
-    if (booking.hotelId) {
-      await booking.populate('hotelId', 'name location rating pricePerNight');
-    }
+    const paidBooking = await Booking.findById(booking._id)
+      .populate('tourId', 'name country img rating estimatedCost duration')
+      .populate('hotelId', 'name location rating pricePerNight');
 
     res.json({
       success: true,
       message: 'Payment successful! Your booking is now confirmed.',
-      booking,
+      booking: paidBooking,
       walletBalance: user.wallet.balance,
       amountPaid: bookingAmount
     });

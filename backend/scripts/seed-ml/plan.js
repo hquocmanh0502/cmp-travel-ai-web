@@ -14,7 +14,8 @@ const MIN_LEAD = 7;               // dat truoc it nhat 7 ngay
 const MAX_LEAD = 90;
 const CANCEL_RATE = 0.065;
 const TARGET_CONFIRMED = 50;
-const PENDING_DAYS = 5;
+// Booking chua tra chi con "pending" trong han giu cho (services/bookingExpiryService: 3 ngay)
+const PENDING_DAYS = 2;
 const GROWTH = [1.12, 1.18];      // 30 ngay gan nhat / 30 ngay truoc
 
 // Ty le kieu khach (spec). So booking moi kieu duoc tang so voi bang trong

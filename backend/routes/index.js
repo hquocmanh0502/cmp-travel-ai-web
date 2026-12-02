@@ -231,14 +231,16 @@ router.get('/blogs', async (req, res) => {
 
 router.get('/blogs/:id', async (req, res) => {
   try {
-    const blog = await Blog.findById(req.params.id);
+    // Chi bai da xuat ban (danh sach cung loc nhu vay); ban nhap khong mo duoc bang id.
+    // Tang views nguyen tu, khong ghi lai ca bai.
+    const blog = await Blog.findOneAndUpdate(
+      { _id: req.params.id, status: 'published' },
+      { $inc: { views: 1 } },
+      { new: true }
+    );
     if (!blog) {
       return res.status(404).json({ error: 'Blog not found' });
     }
-    
-    // Tăng views khi xem blog
-    blog.views = (blog.views || 0) + 1;
-    await blog.save();
     
     res.json(blog);
   } catch (err) {

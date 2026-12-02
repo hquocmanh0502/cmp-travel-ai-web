@@ -3,6 +3,12 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const router = express.Router();
+const { requireAdmin } = require('../middleware/auth');
+
+// Duoi file lay tu LOAI anh da kiem tra, khong lay tu ten file client gui:
+// truoc day "evil.html" khai la image/png van duoc luu thanh .html va phuc vu
+// cung origin voi web -> XSS.
+const EXT_BY_TYPE = { 'image/jpeg': '.jpg', 'image/jpg': '.jpg', 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp' };
 
 // Ensure uploads directory exists
 const uploadsDir = path.join(__dirname, '../uploads');
@@ -18,7 +24,7 @@ const storage = multer.diskStorage({
   filename: function (req, file, cb) {
     // Generate unique filename: timestamp + random + original extension
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    const extension = path.extname(file.originalname);
+    const extension = EXT_BY_TYPE[file.mimetype];
     cb(null, 'tour-' + uniqueSuffix + extension);
   }
 });
@@ -93,9 +99,14 @@ router.post('/upload-multiple', upload.array('images', 12), (req, res) => {
 });
 
 // Delete uploaded file
-router.delete('/upload/:filename', (req, res) => {
+// Chi admin (anh tour/blog dung chung). Ten file chi duoc la ten tran trong
+// uploads/: truoc day "..%2Fserver.js" xoa duoc file bat ky tren may chu.
+router.delete('/upload/:filename', requireAdmin, (req, res) => {
   try {
     const filename = req.params.filename;
+    if (filename !== path.basename(filename) || filename.startsWith('.')) {
+      return res.status(400).json({ error: 'Invalid file name' });
+    }
     const filepath = path.join(uploadsDir, filename);
     
     if (fs.existsSync(filepath)) {

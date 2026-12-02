@@ -125,6 +125,9 @@ app.use((req, res) => {
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
+  // Tra ghe cua booking chua thanh toan qua han (services/bookingExpiryService)
+  require('mongoose').connection.asPromise()
+    .then(() => require('./services/bookingExpiryService').startBookingExpiry());
   
   // Temporarily disabled background processing for testing
   // setTimeout(() => {
