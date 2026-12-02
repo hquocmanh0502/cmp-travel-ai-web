@@ -152,6 +152,18 @@ const cases = [
       `cau hai y chi nhan ${two.tools.join(',')}`);
   }],
 
+  ['off: bind du 12 cong cu mot lan cho moi model, dung lai o cac buoc sau (Codex review M6)', async () => {
+    config.routerMode = 'off';
+    let binds = 0;
+    const steps = [() => new AIMessage({ content: '', tool_calls: [{ id: 'c1', name: 'site_help', args: { topic: 'wallet' } }] }), say('Done.')];
+    let i = 0;
+    const model = { bindTools: () => { binds++; return { invoke: async () => steps[Math.min(i++, 1)]() }; }, invoke: async () => say('x')() };
+    setRouterForTest(fakeRouter(SITE)); setModelFactoryForTest(() => model);
+    await ask([new HumanMessage('how to add money to my wallet')]);
+    await ask([new HumanMessage('how to add money to my wallet')]);
+    assert.strictEqual(binds, 1, `bindTools goi ${binds} lan`);
+  }],
+
   ['het luot cong cu: model khong bind cong cu (nhu cu)', async () => {
     config.routerMode = 'tools';
     const call = () => new AIMessage({ content: '', tool_calls: [{ id: `c${Math.random()}`, name: 'site_help', args: { topic: 'wallet' } }] });

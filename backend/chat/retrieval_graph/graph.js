@@ -45,7 +45,15 @@ let models = null;
 /** Chi cho test: thay model that bang model kich ban (khong goi OpenAI). null = bo override. */
 function setModelsForTest(m) { models = m; }
 /** Chi cho test: fn(tenModel) -> model kich ban co bindTools() + invoke(). null = model that. */
-function setModelFactoryForTest(fn) { modelFactory = fn; baseModels.clear(); }
+function setModelFactoryForTest(fn) { modelFactory = fn; baseModels.clear(); boundAll.clear(); }
+
+// Model da bind du 12 cong cu, theo ten model: duong mac dinh (off / duong lui)
+// khong phai chuyen doi schema moi buoc agent (Codex review M6)
+const boundAll = new Map();
+function withAllTools(name) {
+  if (!boundAll.has(name)) boundAll.set(name, baseModel(name).bindTools(TOOL_SPECS));
+  return boundAll.get(name);
+}
 
 // ---------------------------------------------------------------- bo dinh tuyen
 
@@ -80,10 +88,11 @@ function pickModel(state) {
   const outOfRounds = state.toolRounds >= config.maxToolRounds;
   if (models) return outOfRounds ? models.plain : models.withTools;
   const r = activeRoute(state);
-  const base = baseModel((config.routerMode === 'full' && r?.model) || config.chatModel);
+  const name = (config.routerMode === 'full' && r?.model) || config.chatModel;
   // Het luot cong cu -> model khong co cong cu, buoc phai tra loi
-  if (outOfRounds) return base;
-  return base.bindTools(r ? TOOL_SPECS.filter(s => r.tools.includes(s.name)) : TOOL_SPECS);
+  if (outOfRounds) return baseModel(name);
+  if (!r) return withAllTools(name);
+  return baseModel(name).bindTools(TOOL_SPECS.filter(s => r.tools.includes(s.name)));
 }
 
 const textOf = (msg) => (typeof msg?.content === 'string'
