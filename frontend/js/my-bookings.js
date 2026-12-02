@@ -772,7 +772,7 @@ async function payNow(bookingId) {
 
     try {
         // Get user's current wallet balance
-        const walletResponse = await fetch(`http://localhost:3000/api/wallet/${userId}`);
+        const walletResponse = await fetch(`/api/wallet/${userId}`);
         const walletData = await walletResponse.json();
 
         if (!walletData.success) {
@@ -898,7 +898,7 @@ async function confirmPayment(bookingId, userId) {
     
     try {
         // Check if user has PIN enabled
-        const pinStatusResponse = await fetch(`http://localhost:3000/api/wallet-pin/pin-status/${userId}`);
+        const pinStatusResponse = await fetch(`/api/wallet-pin/pin-status/${userId}`);
         const pinStatusData = await pinStatusResponse.json();
 
         let walletPin = null;
@@ -913,7 +913,7 @@ async function confirmPayment(bookingId, userId) {
             }
 
             // Verify PIN before proceeding
-            const pinVerifyResponse = await fetch('http://localhost:3000/api/wallet-pin/verify-pin', {
+            const pinVerifyResponse = await fetch('/api/wallet-pin/verify-pin', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -940,7 +940,7 @@ async function confirmPayment(bookingId, userId) {
         const payPath = bookingId.startsWith('trip:')
             ? `trip/${bookingId.slice(5)}/pay-with-wallet`
             : `${bookingId}/pay-with-wallet`;
-        const response = await fetch(`http://localhost:3000/api/bookings/${payPath}`, {
+        const response = await fetch(`/api/bookings/${payPath}`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

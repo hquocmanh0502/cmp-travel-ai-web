@@ -41,7 +41,7 @@ async function handleLogin(event) {
         const loadingToast = showLoading('Logging in...', 'Please wait');
         console.log('Sending login request...');
         
-        const response = await fetch('http://localhost:3000/api/auth/login', {
+        const response = await fetch('/api/auth/login', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -146,7 +146,7 @@ async function handleRegister(event) {
         const loadingToast = showLoading('Creating Account', 'Please wait...');
         console.log('Sending register request...');
         
-        const response = await fetch('http://localhost:3000/api/auth/register', {
+        const response = await fetch('/api/auth/register', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

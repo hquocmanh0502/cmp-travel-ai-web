@@ -17,7 +17,7 @@ import {
 } from 'react-icons/md';
 import { toast } from 'react-hot-toast';
 
-const API_BASE_URL = 'http://localhost:3000/api/contacts';
+const API_BASE_URL = '/api/contacts';
 
 export default function ContactManagement() {
   const [contacts, setContacts] = useState([]);

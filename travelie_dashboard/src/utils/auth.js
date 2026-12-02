@@ -10,7 +10,7 @@ const API_HOSTS = ['localhost:3000', '127.0.0.1:3000'];
 const TOKEN_KEY = 'adminToken';
 const USER_KEY = 'adminUser';
 
-export const API_BASE = 'http://localhost:3000/api';
+export const API_BASE = '/api';
 
 export function getToken() {
   try {
@@ -44,7 +44,9 @@ export function clearSession() {
 function isApiRequest(url) {
   try {
     const parsed = new URL(url, window.location.href);
-    return API_HOSTS.includes(parsed.host);
+    if (API_HOSTS.includes(parsed.host)) return true;
+    // Goi tuong doi /api/... qua proxy cua Vite (cung origin voi dashboard)
+    return parsed.origin === window.location.origin && parsed.pathname.startsWith('/api/');
   } catch {
     return false;
   }

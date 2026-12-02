@@ -80,7 +80,7 @@ const SpamDashboard = () => {
       setError(null);
       
       console.log('Fetching spam data from API...');
-      const response = await fetch('http://localhost:3000/api/admin/spam-replies/list');
+      const response = await fetch('/api/admin/spam-replies/list');
       
       console.log('Response status:', response.status);
       
@@ -156,7 +156,7 @@ const SpamDashboard = () => {
       setPatterns(patternStats);
       
       // Fetch real-time filtering stats
-      const statsResponse = await fetch('http://localhost:3000/api/admin/spam-replies/real-time-stats');
+      const statsResponse = await fetch('/api/admin/spam-replies/real-time-stats');
       if (statsResponse.ok) {
         const statsData = await statsResponse.json();
         // if (statsData.success) {
@@ -208,7 +208,7 @@ const SpamDashboard = () => {
         apiAction = 'approve';
       }
 
-      const response = await fetch(`http://localhost:3000/api/admin/spam-replies/bulk-action`, {
+      const response = await fetch(`/api/admin/spam-replies/bulk-action`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -268,7 +268,7 @@ const SpamDashboard = () => {
 
   const confirmDelete = async () => {
     try {
-      const response = await fetch(`http://localhost:3000/api/admin/spam-replies/${deleteReplyId}/remove`, {
+      const response = await fetch(`/api/admin/spam-replies/${deleteReplyId}/remove`, {
         method: 'DELETE',
       });
 
@@ -296,7 +296,7 @@ const SpamDashboard = () => {
     }
 
     try {
-      const response = await fetch('http://localhost:3000/api/admin/spam-replies/test-detection', {
+      const response = await fetch('/api/admin/spam-replies/test-detection', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

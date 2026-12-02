@@ -41,6 +41,21 @@ const say = (t) => () => new AIMessage(t);
 const SITE = { label: 'site_help', confidence: 0.97, fallback: false, reason: 'routed', tools: ['site_help'], model: 'gpt-4o-mini' };
 
 const cases = [
+  ['mac dinh (khong dat CHAT_ROUTER) la tools; dat off/full thi theo env', async () => {
+    const load = (v) => {
+      const keep = process.env.CHAT_ROUTER;
+      if (v === undefined) delete process.env.CHAT_ROUTER; else process.env.CHAT_ROUTER = v;
+      delete require.cache[require.resolve('../../chat/shared/configuration')];
+      const mode = require('../../chat/shared/configuration').routerMode;
+      if (keep === undefined) delete process.env.CHAT_ROUTER; else process.env.CHAT_ROUTER = keep;
+      delete require.cache[require.resolve('../../chat/shared/configuration')];
+      return mode;
+    };
+    assert.strictEqual(load(undefined), 'tools');
+    assert.strictEqual(load('off'), 'off');
+    assert.strictEqual(load('full'), 'full');
+    assert.strictEqual(load('bogus'), 'tools');
+  }],
   ['off: luon du 12 cong cu + gpt-4o, khong goi router', async () => {
     config.routerMode = 'off';
     const r = fakeRouter(SITE);

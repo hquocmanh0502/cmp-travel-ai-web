@@ -6,7 +6,7 @@
 const express = require('express');
 const router = express.Router();
 const Booking = require('../models/Booking');
-const CMPWallet = require('../models/CMPWallet');
+const { REVENUE_MATCH, NET_REVENUE, netRevenue } = require('../services/revenueMath');
 const Hotel = require('../models/Hotel');
 const User = require('../models/User');
 
@@ -49,13 +49,13 @@ router.get('/stats', async (req, res) => {
             {
                 $match: {
                     bookingDate: { $gte: start, $lte: end },
-                    paymentStatus: 'paid'
+                    ...REVENUE_MATCH
                 }
             },
             {
                 $group: {
                     _id: null,
-                    total: { $sum: '$totalAmount' },
+                    total: { $sum: NET_REVENUE },
                     count: { $sum: 1 }
                 }
             }
@@ -135,7 +135,7 @@ router.get('/stats', async (req, res) => {
             {
                 $match: {
                     bookingDate: { $gte: start, $lte: end },
-                    paymentStatus: 'paid'
+                    ...REVENUE_MATCH
                 }
             },
             {
@@ -145,7 +145,7 @@ router.get('/stats', async (req, res) => {
                         month: { $month: '$bookingDate' },
                         period: groupByFormat
                     },
-                    bookingRevenue: { $sum: '$totalAmount' },
+                    bookingRevenue: { $sum: NET_REVENUE },
                     bookingCount: { $sum: 1 }
                 }
             },
@@ -217,13 +217,13 @@ router.get('/stats', async (req, res) => {
             {
                 $match: {
                     bookingDate: { $gte: start, $lte: end },
-                    paymentStatus: 'paid'
+                    ...REVENUE_MATCH
                 }
             },
             {
                 $group: {
                     _id: '$userId',
-                    totalSpent: { $sum: '$totalAmount' },
+                    totalSpent: { $sum: NET_REVENUE },
                     bookings: { $sum: 1 }
                 }
             },
@@ -328,7 +328,7 @@ router.get('/export', async (req, res) => {
         // Get all transactions
         const bookings = await Booking.find({
             bookingDate: { $gte: start, $lte: end },
-            paymentStatus: 'paid'
+            ...REVENUE_MATCH
         })
         .populate('userId', 'username email')
         .populate('hotelId', 'name location')
@@ -381,7 +381,7 @@ router.get('/export', async (req, res) => {
                 booking.userId?.username || 'N/A',
                 booking.userId?.email || 'N/A',
                 booking.tourName,
-                booking.totalAmount,
+                netRevenue(booking),
                 booking.paymentMethod || 'N/A',
                 booking.status
             ];

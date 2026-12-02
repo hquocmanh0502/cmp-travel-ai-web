@@ -15,7 +15,7 @@ import {
 } from 'react-icons/md';
 import { toast } from 'react-hot-toast';
 
-const API_BASE_URL = 'http://localhost:3000/api/admin';
+const API_BASE_URL = '/api/admin';
 
 export default function UsersManagement() {
   const [users, setUsers] = useState([]);

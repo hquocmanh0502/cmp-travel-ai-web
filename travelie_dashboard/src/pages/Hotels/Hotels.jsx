@@ -34,7 +34,7 @@ function Hotels() {
       if (filterCountry !== 'all') params.append('country', filterCountry);
       if (filterStatus !== 'all') params.append('status', filterStatus);
 
-      const response = await fetch(`http://localhost:3000/api/admin/hotels?${params}`);
+      const response = await fetch(`/api/admin/hotels?${params}`);
       const data = await response.json();
 
       debugLog('FETCH_HOTELS_RESPONSE', { 
@@ -112,7 +112,7 @@ function Hotels() {
   const fetchStats = async () => {
     try {
       debugLog('FETCH_STATS_START', {});
-      const response = await fetch('http://localhost:3000/api/admin/hotels/stats/overview');
+      const response = await fetch('/api/admin/hotels/stats/overview');
       const data = await response.json();
 
       if (data.success) {
@@ -138,7 +138,7 @@ function Hotels() {
     try {
       debugLog('DELETE_HOTEL_START', { hotelId });
       
-      const response = await fetch(`http://localhost:3000/api/admin/hotels/${hotelId}`, {
+      const response = await fetch(`/api/admin/hotels/${hotelId}`, {
         method: 'DELETE'
       });
       const data = await response.json();
@@ -164,7 +164,7 @@ function Hotels() {
       debugLog('TOGGLE_STATUS_START', { hotelId, currentStatus });
       
       const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
-      const response = await fetch(`http://localhost:3000/api/admin/hotels/${hotelId}/status`, {
+      const response = await fetch(`/api/admin/hotels/${hotelId}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus })
@@ -652,7 +652,7 @@ function AddHotelModal({ onClose, onSuccess, debugLog }) {
     try {
       debugLog('ADD_HOTEL_START', formData);
       
-      const response = await fetch('http://localhost:3000/api/admin/hotels', {
+      const response = await fetch('/api/admin/hotels', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)
@@ -1025,7 +1025,7 @@ function EditHotelModal({ hotel, onClose, onSuccess, debugLog }) {
     try {
       debugLog('EDIT_HOTEL_START', { hotelId: hotel._id, formData });
       
-      const response = await fetch(`http://localhost:3000/api/admin/hotels/${hotel._id}`, {
+      const response = await fetch(`/api/admin/hotels/${hotel._id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)

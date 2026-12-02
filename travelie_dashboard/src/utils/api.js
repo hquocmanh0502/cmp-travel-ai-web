@@ -1,7 +1,7 @@
 // API Helper for Dashboard Frontend
 // File: travelie_dashboard/src/utils/api.js
 
-const API_BASE_URL = 'http://localhost:3000/api/admin';
+const API_BASE_URL = '/api/admin';
 
 /**
  * Generic API call function

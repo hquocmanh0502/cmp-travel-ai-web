@@ -83,10 +83,12 @@ async function cancelAndRefund(bookingId, { byAdmin = false, reason, onlyIf = {}
     await Booking.updateOne({ _id: booking._id }, {
       $set: {
         paymentStatus: 'refunded',
+        refundAmount,
         'paymentDetails.paymentNote': `Refunded $${refundAmount} (${Math.round(rate * 100)}%)`
       }
     });
     booking.paymentStatus = 'refunded';
+    booking.refundAmount = refundAmount;
     // Chi tru lai chi tieu VIP cho booking da duoc CONG luc tra (tra vi tu ban
     // nay tro di); booking vi cu chua tung duoc cong. Phan khong hoan van tinh la da chi.
     if (booking.paymentMethod === 'cmp_wallet') await recordSpend(booking.userId, -refundAmount, rate === 1 ? -1 : 0);

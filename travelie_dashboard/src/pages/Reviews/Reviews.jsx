@@ -30,7 +30,7 @@ const Reviews = () => {
 
       console.log('🔄 Fetching reviews with params:', params.toString());
 
-      const response = await fetch(`http://localhost:3000/api/admin/reviews?${params}`);
+      const response = await fetch(`/api/admin/reviews?${params}`);
       const result = await response.json();
       
       console.log('📥 API Response:', result);
@@ -54,7 +54,7 @@ const Reviews = () => {
   // Fetch statistics
   const fetchStats = async () => {
     try {
-      const response = await fetch('http://localhost:3000/api/admin/reviews/stats');
+      const response = await fetch('/api/admin/reviews/stats');
       const result = await response.json();
       
       if (result.success) {
@@ -69,7 +69,7 @@ const Reviews = () => {
   // Update review status
   const updateReviewStatus = async (reviewId, newStatus) => {
     try {
-      const response = await fetch(`http://localhost:3000/api/admin/reviews/${reviewId}/status`, {
+      const response = await fetch(`/api/admin/reviews/${reviewId}/status`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus })
@@ -91,7 +91,7 @@ const Reviews = () => {
     if (!window.confirm('Are you sure you want to delete this review?')) return;
     
     try {
-      const response = await fetch(`http://localhost:3000/api/admin/reviews/${reviewId}`, {
+      const response = await fetch(`/api/admin/reviews/${reviewId}`, {
         method: 'DELETE'
       });
 
@@ -121,7 +121,7 @@ const Reviews = () => {
     }
 
     try {
-      const response = await fetch(`http://localhost:3000/api/admin/reviews/${selectedReview.id}/reply`, {
+      const response = await fetch(`/api/admin/reviews/${selectedReview.id}/reply`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 

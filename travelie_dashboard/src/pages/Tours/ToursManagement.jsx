@@ -19,7 +19,7 @@ import {
 import { toast } from 'react-hot-toast';
 import EnhancedTourFormModal from '../../components/EnhancedTourFormModal';
 
-const API_BASE_URL = 'http://localhost:3000/api/admin';
+const API_BASE_URL = '/api/admin';
 
 export default function ToursManagement() {
   const [tours, setTours] = useState([]);

@@ -4,7 +4,7 @@ export const uploadImage = async (file) => {
   formData.append('image', file);
 
   try {
-    const response = await fetch('http://localhost:3000/api/upload/upload-single', {
+    const response = await fetch('/api/upload/upload-single', {
       method: 'POST',
       body: formData
     });
@@ -34,7 +34,7 @@ export const uploadMultipleImages = async (files) => {
   });
 
   try {
-    const response = await fetch('http://localhost:3000/api/upload/upload-multiple', {
+    const response = await fetch('/api/upload/upload-multiple', {
       method: 'POST',
       body: formData
     });
@@ -63,7 +63,7 @@ export const uploadMultipleImages = async (files) => {
 // Function to delete uploaded file
 export const deleteImage = async (filename) => {
   try {
-    const response = await fetch(`http://localhost:3000/api/upload/upload/${filename}`, {
+    const response = await fetch(`/api/upload/upload/${filename}`, {
       method: 'DELETE'
     });
 

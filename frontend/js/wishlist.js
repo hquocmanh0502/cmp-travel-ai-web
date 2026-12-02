@@ -57,7 +57,7 @@ async function loadUserWishlist() {
         console.log('🔍 Loading wishlist from backend for userId:', userId);
         
         // Fetch wishlist from backend API
-        const response = await fetch(`http://localhost:3000/api/profile/${userId}/wishlist`);
+        const response = await fetch(`/api/profile/${userId}/wishlist`);
         const data = await response.json();
         
         console.log('📥 Wishlist API response:', data);
@@ -670,7 +670,7 @@ async function removeFromWishlist(tourId) {
         console.log('🗑️ Removing tour from wishlist:', tourId);
         
         // Call backend API to remove
-        const response = await fetch(`http://localhost:3000/api/profile/${userId}/wishlist/${tourId}`, {
+        const response = await fetch(`/api/profile/${userId}/wishlist/${tourId}`, {
             method: 'DELETE'
         });
         

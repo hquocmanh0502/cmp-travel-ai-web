@@ -45,7 +45,7 @@ async function loadBlogs() {
   try {
     showLoading();
     
-    const response = await fetch('http://localhost:3000/api/blogs');
+    const response = await fetch('/api/blogs');
     const blogs = await response.json();
     
     console.log('📚 Loaded blogs from API:', blogs);

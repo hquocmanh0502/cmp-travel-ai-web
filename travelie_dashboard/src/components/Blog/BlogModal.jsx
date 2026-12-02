@@ -99,7 +99,7 @@ const BlogModal = ({ isOpen, onClose, onSave, blog, categories }) => {
     formDataUpload.append('image', file);
 
     try {
-      const response = await fetch('http://localhost:3000/api/upload/upload-single', {
+      const response = await fetch('/api/upload/upload-single', {
         method: 'POST',
         body: formDataUpload,
       });
@@ -131,7 +131,7 @@ const BlogModal = ({ isOpen, onClose, onSave, blog, categories }) => {
     });
 
     try {
-      const response = await fetch('http://localhost:3000/api/upload/upload-multiple', {
+      const response = await fetch('/api/upload/upload-multiple', {
         method: 'POST',
         body: formDataUpload,
       });

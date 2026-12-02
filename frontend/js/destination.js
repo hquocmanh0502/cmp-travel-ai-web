@@ -2,7 +2,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   console.log("🔍 Destination.js started loading...");
   
   // API Base URL
-  const API_BASE_URL = 'http://localhost:3000/api';
+  const API_BASE_URL = '/api';
   
   const loaderBox = document.querySelector(".loader-box");
   const loader = document.querySelector(".loader");

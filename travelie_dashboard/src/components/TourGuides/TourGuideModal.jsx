@@ -132,7 +132,7 @@ const TourGuideModal = ({ isOpen, onClose, onSave, guide }) => {
     uploadFormData.append('image', file);
 
     try {
-      const response = await fetch('http://localhost:3000/api/upload/upload-single', {
+      const response = await fetch('/api/upload/upload-single', {
         method: 'POST',
         body: uploadFormData,
       });

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { MdAdd, MdDelete } from 'react-icons/md';
 import { toast } from 'react-hot-toast';
 
-const API = 'http://localhost:3000/api/admin/tours';
+const API = '/api/admin/tours';
 
 /**
  * Chuyen khoi hanh cua mot tour - chinh la danh sach "Departure" khach thay o

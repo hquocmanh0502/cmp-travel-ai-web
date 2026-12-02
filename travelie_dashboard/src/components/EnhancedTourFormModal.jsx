@@ -22,7 +22,7 @@ import ImageUpload from './ImageUpload';
 import DeparturesPanel from './Tours/DeparturesPanel';
 import { tourGuidesAPI, guideReviewsAPI } from '../utils/api';
 
-const API_BASE_URL = 'http://localhost:3000/api/admin';
+const API_BASE_URL = '/api/admin';
 
 // Load hotel data
 const loadHotels = async () => {
@@ -69,8 +69,8 @@ export default function EnhancedTourFormModal({ tour, isEdit, onClose, onSuccess
     console.log('=== HOTELS LOADING START ===');
     const loadHotels = async () => {
       try {
-        console.log('Fetching from: http://localhost:3000/api/hotels');
-        const response = await fetch('http://localhost:3000/api/hotels');
+        console.log('Fetching from: /api/hotels');
+        const response = await fetch('/api/hotels');
         console.log('Response status:', response.status);
         console.log('Response ok:', response.ok);
         

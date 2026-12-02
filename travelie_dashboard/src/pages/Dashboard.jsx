@@ -5,7 +5,7 @@ import PieCard from "../components/PieCard";
 import { MdTrendingUp, MdTrendingDown, MdPeople, MdBookOnline, MdTour, MdAttachMoney, MdFileDownload } from "react-icons/md";
 import { exportDashboardToExcel } from "../utils/exportExcel";
 
-const API_BASE_URL = 'http://localhost:3000/api/admin';
+const API_BASE_URL = '/api/admin';
 
 function Dashboard() {
   const [stats, setStats] = useState({

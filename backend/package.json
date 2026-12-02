@@ -5,7 +5,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "test:dashboard": "node tests/dashboard.test.js",
-    "test:security": "node tests/security.test.js",
+    "test:security": "node tests/security.test.js && node tests/moderation.test.js",
     "test:chat": "node tests/chat/page.test.js && node tests/chat/provider.test.js && node tests/seed-ml.test.js && node tests/ml-models.test.js && node tests/chat/reliability.test.js && node tests/chat/memory.test.js && node tests/chat/tools.test.js && node tests/chat/router-graph.test.js && node tests/chat/router.test.js",
     "test:chat:live": "node tests/chat/memory-live.test.js && node tests/chat/eval-live.test.js",
     "test:smart-tour": "node tests/smart-tour.test.js",

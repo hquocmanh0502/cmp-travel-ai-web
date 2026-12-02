@@ -18,7 +18,7 @@ async function loadTravelHistory(userId) {
     showLoadingState();
 
     // Fetch completed bookings from profile API
-    const response = await fetch(`http://localhost:3000/api/profile/${userId}/travel-history`);
+    const response = await fetch(`/api/profile/${userId}/travel-history`);
 
     if (!response.ok) {
       throw new Error('Failed to load travel history');

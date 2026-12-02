@@ -284,6 +284,8 @@ const bookingSchema = new mongoose.Schema({
   // Khoa thanh toan: dat nguyen tu truoc khi tru vi, xoa khi xong -> nhieu lan
   // bam "Pay" cung luc chi tru tien mot lan. Khoa qua han (PAYMENT_LOCK_MS) coi nhu tu do.
   paymentLockedAt: { type: Date, default: null },
+  // So tien da hoan khi huy (refundService). null = chua hoan / booking cu.
+  refundAmount: { type: Number, default: null },
   paymentStatus: {
     type: String,
     enum: ['unpaid', 'partial', 'paid', 'refunded'],

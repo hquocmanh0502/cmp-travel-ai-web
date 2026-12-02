@@ -668,7 +668,7 @@ async function loadHotelRoomData(hotelId) {
   if (!hotelId) return null;
   
   try {
-    const response = await fetch(`http://localhost:3000/api/hotels/${hotelId}`);
+    const response = await fetch(`/api/hotels/${hotelId}`);
     if (response.ok) {
       const hotel = await response.json();
       currentHotelRoomData = hotel.roomTypes || [];

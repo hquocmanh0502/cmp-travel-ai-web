@@ -11,7 +11,7 @@ const path = require('path');
 const mongoose = require('mongoose');
 const express = require('express');
 const assert = require('assert');
-const { signToken, requireAuth } = require('../middleware/auth');
+const { signToken, requireAuth, requireAdmin } = require('../middleware/auth');
 
 const M = Object.fromEntries(['User', 'Tour', 'Hotel', 'Booking', 'Blog'].map(n => [n, require(`../models/${n}`)]));
 const DB = `cmp_test_${Date.now()}`;
@@ -156,6 +156,39 @@ const cases = [
     const html = fs.readFileSync(path.join(__dirname, '../../frontend/detail.html'), 'utf8');
     assert.ok(html.indexOf('js/html-escape.js') > -1 && html.indexOf('js/html-escape.js') < html.indexOf('js/detail.js'));
   }],
+  ['revenue: kept part of a partial refund still counts; legacy full refund counts 0', async () => {
+    const { netRevenue } = require('../services/revenueMath');
+    assert.strictEqual(netRevenue({ paymentStatus: 'paid', totalAmount: 1000 }), 1000);
+    assert.strictEqual(netRevenue({ paymentStatus: 'refunded', totalAmount: 1000, refundAmount: 500 }), 500);
+    assert.strictEqual(netRevenue({ paymentStatus: 'refunded', totalAmount: 1000 }), 0);
+    assert.strictEqual(netRevenue({ paymentStatus: 'unpaid', totalAmount: 1000 }), 0);
+  }],
+  ['partial refund: booking stores refundAmount, dashboard revenue and profile spend keep the other half', async () => {
+    const { cancelAndRefund } = require('../services/refundService');
+    await M.Booking.deleteMany({});
+    await setBalance(0);
+    await booking({ status: 'confirmed', paymentStatus: 'paid', paymentMethod: 'cmp_wallet', totalAmount: 1000 });
+    const half = await booking({ status: 'confirmed', paymentStatus: 'paid', paymentMethod: 'cmp_wallet', totalAmount: 1000, departureDate: days(20) });
+    const r = await cancelAndRefund(half._id);
+    assert.strictEqual(r.refundAmount, 500);
+    assert.strictEqual((await M.Booking.findById(half._id).lean()).refundAmount, 500);
+    const overview = await call('GET', '/api/admin/analytics/overview', null, adminToken);
+    assert.strictEqual(overview.json.data.totalRevenue, 1500, overview.text.slice(0, 200));
+    const stats = await call('GET', `/api/profile/${user._id}/stats`);
+    assert.strictEqual(stats.json.stats.totalSpent, 1500, stats.text.slice(0, 200));
+  }],
+  ['no hard-coded http://localhost:3000 in web or dashboard; dashboard attaches token to same-origin /api', async () => {
+    const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap(e =>
+      e.isDirectory() ? (['node_modules', 'dist', 'assets', 'img', 'images'].includes(e.name) ? [] : walk(path.join(d, e.name)))
+        : /\.(js|jsx|html)$/.test(e.name) ? [path.join(d, e.name)] : []);
+    const roots = ['../../frontend', '../../travelie_dashboard/src'].map(r => path.join(__dirname, r));
+    const hits = roots.flatMap(walk).filter(f => fs.readFileSync(f, 'utf8').includes('http://localhost:3000'));
+    assert.deepStrictEqual(hits.map(f => path.relative(path.join(__dirname, '../..'), f)), []);
+    const auth = fs.readFileSync(path.join(__dirname, '../../travelie_dashboard/src/utils/auth.js'), 'utf8');
+    assert.ok(/window\.location\.origin/.test(auth), 'dashboard isApiRequest must accept same-origin /api');
+    const vite = fs.readFileSync(path.join(__dirname, '../../travelie_dashboard/vite.config.js'), 'utf8');
+    assert.ok(vite.includes("'/uploads'"), 'vite must proxy /uploads too');
+  }],
 ];
 
 (async () => {
@@ -185,6 +218,8 @@ const cases = [
     app.use(express.json());
     app.use('/api/bookings', require('../routes/bookings'));
     app.use('/api/upload', requireAuth, require('../routes/upload'));
+    app.use('/api/profile', require('../routes/profile'));
+    app.use('/api/admin', requireAdmin, require('../routes/admin'));
     app.use('/api', require('../routes/index'));
     server = app.listen(0, '127.0.0.1');
     await new Promise(r => server.once('listening', r));

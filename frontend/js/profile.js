@@ -43,7 +43,7 @@ async function loadUserProfile() {
         console.log('🔍 Loading profile for userId:', userId);
         
         // Fetch user data from backend
-        const response = await fetch(`http://localhost:3000/api/profile/${userId}`);
+        const response = await fetch(`/api/profile/${userId}`);
         const data = await response.json();
         
         console.log('📥 API Response:', data);
@@ -166,7 +166,7 @@ async function loadUserStats() {
         const userId = localStorage.getItem('userId');
         
         // Fetch stats from backend
-        const response = await fetch(`http://localhost:3000/api/profile/${userId}/stats`);
+        const response = await fetch(`/api/profile/${userId}/stats`);
         const data = await response.json();
         
         if (data.success) {
@@ -226,7 +226,7 @@ async function loadRecentActivity() {
         `;
         
         // Fetch activities from backend
-        const response = await fetch(`http://localhost:3000/api/profile/${userId}/recent-activity?limit=10`);
+        const response = await fetch(`/api/profile/${userId}/recent-activity?limit=10`);
         const data = await response.json();
         
         if (!data.success || !data.activities || data.activities.length === 0) {
@@ -366,7 +366,7 @@ async function handleProfileUpdate(e) {
         submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating...';
         
         // Call API to update profile
-        const response = await fetch(`http://localhost:3000/api/profile/${userId}`, {
+        const response = await fetch(`/api/profile/${userId}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json'
@@ -498,7 +498,7 @@ async function handlePasswordChange(e) {
         submitBtn.disabled = true;
         
         // Call API to change password
-        const response = await fetch(`http://localhost:3000/api/profile/${userId}/password`, {
+        const response = await fetch(`/api/profile/${userId}/password`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json'
@@ -592,7 +592,7 @@ function handleAvatarChange(e) {
                 const userId = localStorage.getItem('userId');
                 
                 // Upload to server
-                const response = await fetch(`http://localhost:3000/api/profile/${userId}/avatar`, {
+                const response = await fetch(`/api/profile/${userId}/avatar`, {
                     method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json'
@@ -742,7 +742,7 @@ function initializeWallet() {
 async function loadWalletBalance() {
     try {
         const userId = localStorage.getItem('userId');
-        const response = await fetch(`http://localhost:3000/api/wallet/${userId}`);
+        const response = await fetch(`/api/wallet/${userId}`);
         const data = await response.json();
         
         if (data.success) {
@@ -894,7 +894,7 @@ async function handleTopUp(e) {
         showNotification('Creating payment link...', 'info');
         
         // Call PayOS API to create payment link
-        const response = await fetch(`http://localhost:3000/api/wallet/${userId}/topup/payos`, {
+        const response = await fetch(`/api/wallet/${userId}/topup/payos`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -920,28 +920,6 @@ async function handleTopUp(e) {
     }
 }
 
-function getPaymentMethodName(method) {
-    const methods = {
-        'momo': 'MoMo',
-        'zalopay': 'ZaloPay',
-        'vnpay': 'VNPay',
-        'bank': 'Bank'
-    };
-    return methods[method] || method;
-}
-
-function addTransaction(transaction) {
-    const transactions = JSON.parse(localStorage.getItem('transactions') || '[]');
-    transactions.unshift(transaction);
-    
-    // Keep only last 50 transactions
-    if (transactions.length > 50) {
-        transactions.splice(50);
-    }
-    
-    localStorage.setItem('transactions', JSON.stringify(transactions));
-}
-
 async function loadTransactionHistory() {
     const transactionList = document.getElementById('transactionList');
     
@@ -949,7 +927,7 @@ async function loadTransactionHistory() {
     
     try {
         const userId = localStorage.getItem('userId');
-        const response = await fetch(`http://localhost:3000/api/wallet/${userId}/transactions?limit=20`);
+        const response = await fetch(`/api/wallet/${userId}/transactions?limit=20`);
         const data = await response.json();
         
         if (!data.success || !data.transactions || data.transactions.length === 0) {
@@ -1189,7 +1167,7 @@ function startPaymentStatusCheck(orderCode) {
 async function checkPaymentStatus(orderCode, userId) {
     try {
         const response = await fetch(
-            `http://localhost:3000/api/wallet/${userId}/topup/check-payos/${orderCode}`
+            `/api/wallet/${userId}/topup/check-payos/${orderCode}`
         );
         
         const data = await response.json();
@@ -1228,35 +1206,6 @@ async function checkPaymentStatus(orderCode, userId) {
 window.closePaymentQRModal = closePaymentQRModal;
 
 
-// Add some mock transactions on first load for demo
-function initializeMockTransactions() {
-    const existingTransactions = localStorage.getItem('transactions');
-    if (!existingTransactions) {
-        const mockTransactions = [
-            {
-                id: Date.now().toString(),
-                type: 'income',
-                amount: 500000,
-                description: 'Top-up via MoMo',
-                date: new Date(Date.now() - 86400000).toISOString(), // 1 day ago
-                status: 'completed'
-            },
-            {
-                id: (Date.now() - 1).toString(),
-                type: 'expense',
-                amount: 150000,
-                description: 'Tour payment "Hanoi - Sapa"',
-                date: new Date(Date.now() - 172800000).toISOString(), // 2 days ago
-                status: 'completed'
-            }
-        ];
-        localStorage.setItem('transactions', JSON.stringify(mockTransactions));
-    }
-}
-
-// Initialize mock data on page load
-initializeMockTransactions();
-
 // =============================================
 // WALLET PIN FUNCTIONALITY
 // =============================================
@@ -1272,7 +1221,7 @@ async function loadPinStatus() {
         const userId = localStorage.getItem('userId');
         if (!userId) return;
 
-        const response = await fetch(`http://localhost:3000/api/wallet-pin/pin-status/${userId}`);
+        const response = await fetch(`/api/wallet-pin/pin-status/${userId}`);
         const data = await response.json();
 
         if (data.success) {
@@ -1347,7 +1296,7 @@ document.getElementById('walletPinForm')?.addEventListener('submit', async funct
     }
 
     try {
-        const response = await fetch('http://localhost:3000/api/wallet-pin/set-pin', {
+        const response = await fetch('/api/wallet-pin/set-pin', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -1401,7 +1350,7 @@ document.getElementById('pinToggle')?.addEventListener('change', async function(
     }
 
     try {
-        const response = await fetch('http://localhost:3000/api/wallet-pin/toggle-pin', {
+        const response = await fetch('/api/wallet-pin/toggle-pin', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'

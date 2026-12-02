@@ -6,11 +6,8 @@ const Tour = require('../models/Tour');
 const Blog = require('../models/Blog');
 const User = require('../models/User');
 const Booking = require('../models/Booking');
-const Feedback = require('../models/Feedback');
-const Recommendation = require('../models/Recommendation');
 
 const recommendationService = require('../services/recommendationService');
-const sentimentService = require('../services/sentimentService');
 const matchingService = require('../services/matchingService');
 const compareService = require('../services/compareService');
 const { calculateBookingPrice } = require('../services/pricingService');
@@ -348,69 +345,6 @@ router.post('/track/page-view', async (req, res) => {
       error: 'Error tracking page view',
       details: err.message 
     });
-  }
-});
-
-// Feedback with AI Analysis
-router.post('/feedback', async (req, res) => {
-  try {
-    const { name, email, rating, feedback, tourId, userId } = req.body;
-    
-    const sentimentResult = await sentimentService.analyzeSentiment(feedback);
-    const keywords = await sentimentService.extractKeywords(feedback);
-    const categories = await sentimentService.categorizeContent(feedback);
-    
-    const newFeedback = new Feedback({
-      user: userId,
-      tour: tourId,
-      name,
-      email,
-      rating,
-      feedback,
-      sentiment: sentimentResult,
-      keywords,
-      categories,
-      isApproved: true
-    });
-    
-    await newFeedback.save();
-    res.status(201).json({ message: 'Feedback submitted successfully' });
-  } catch (err) {
-    res.status(500).json({ error: 'Error submitting feedback' });
-  }
-});
-
-// Contact form
-router.post('/contact', async (req, res) => {
-  try {
-    const { name, email, message } = req.body;
-    // Here you could save to database or send email
-    console.log('Contact form submission:', { name, email, message });
-    res.status(201).json({ message: 'Contact message sent successfully' });
-  } catch (err) {
-    res.status(500).json({ error: 'Error sending contact message' });
-  }
-});
-
-// Booking
-router.post('/bookings', async (req, res) => {
-  try {
-    const { 
-      tourId, 
-      numberOfPeople, 
-      customerInfo, 
-      bookingDate,
-      totalAmount 
-    } = req.body;
-    
-    // Here you would create a booking record
-    // For now, just return success
-    res.status(201).json({ 
-      message: 'Booking submitted successfully',
-      bookingId: 'BOOK' + Date.now()
-    });
-  } catch (err) {
-    res.status(500).json({ error: 'Error creating booking' });
   }
 });
 

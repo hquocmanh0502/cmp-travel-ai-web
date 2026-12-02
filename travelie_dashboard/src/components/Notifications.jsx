@@ -41,7 +41,7 @@ const Notifications = ({ setActive }) => {
   const fetchNotificationCounts = async () => {
     try {
       // Fetch pending contacts from stats endpoint (like ContactManagement does)
-      const contactsRes = await fetch('http://localhost:3000/api/contacts/admin/stats');
+      const contactsRes = await fetch('/api/contacts/admin/stats');
       if (contactsRes.ok) {
         const contactsData = await contactsRes.json();
         const pending = contactsData.data?.pendingContacts || 0;
@@ -50,7 +50,7 @@ const Notifications = ({ setActive }) => {
       }
 
       // Fetch pending violations (like BanManagement does)
-      const violationsRes = await fetch('http://localhost:3000/api/admin-ban/violations?status=pending');
+      const violationsRes = await fetch('/api/admin-ban/violations?status=pending');
       if (violationsRes.ok) {
         const violationsData = await violationsRes.json();
         const pending = violationsData.data?.length || 0;

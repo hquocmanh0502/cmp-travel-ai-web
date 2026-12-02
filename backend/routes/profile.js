@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const User = require('../models/User');
 const Booking = require('../models/Booking');
+const { REVENUE_MATCH, netRevenue } = require('../services/revenueMath');
 const Tour = require('../models/Tour');
 const Hotel = require('../models/Hotel');
 const bcrypt = require('bcryptjs');
@@ -328,15 +329,11 @@ router.get('/:userId/stats', async (req, res) => {
         // Get wishlist count
         const wishlistCount = user.behavior?.wishlist?.length || 0;
 
-        // Get total spent (completed bookings)
-        const completedBookingsData = await Booking.find({ 
-            userId: userId, 
-            status: 'completed' 
-        });
-        
-        const totalSpent = completedBookingsData.reduce((sum, booking) => {
-            return sum + (booking.totalPrice || 0);
-        }, 0);
+        // Tong da chi = tien thuc thu (services/revenueMath), cung dinh nghia voi
+        // dashboard. Truoc day cong truong totalPrice khong ton tai -> luon 0.
+        const paidBookings = await Booking.find({ userId, ...REVENUE_MATCH })
+            .select('paymentStatus totalAmount refundAmount').lean();
+        const totalSpent = paidBookings.reduce((sum, b) => sum + netRevenue(b), 0);
 
         res.json({
             success: true,
@@ -897,7 +894,7 @@ router.get('/:userId/recent-activity', async (req, res) => {
                     itemType: itemType,
                     itemName: itemName,
                     status: booking.status,
-                    totalPrice: booking.totalPrice
+                    totalPrice: booking.totalAmount
                 }
             });
         });

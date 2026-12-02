@@ -123,7 +123,7 @@ async function toggleReplyForm(reviewId) {
     if (replyForm.style.display === 'none' || !replyForm.style.display) {
         // Check ban status before opening reply form
         try {
-            const response = await fetch('http://localhost:3000/api/comments/ban-status', {
+            const response = await fetch('/api/comments/ban-status', {
                 headers: {
                     'user-id': userId
                 }
@@ -189,7 +189,7 @@ async function disableReplyButtonsIfBanned() {
     if (!userId) return;
 
     try {
-        const response = await fetch('http://localhost:3000/api/comments/ban-status', {
+        const response = await fetch('/api/comments/ban-status', {
             headers: {
                 'user-id': userId
             }
@@ -254,7 +254,7 @@ async function submitReply(reviewId) {
     try {
         console.log('🔍 Checking content for spam/toxic...');
         
-        const spamCheckResponse = await fetch('http://localhost:3000/api/spam-check', {
+        const spamCheckResponse = await fetch('/api/spam-check', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -312,7 +312,7 @@ async function proceedWithSubmission(reviewId, text, userId, isUserConfirmedSpam
             requestBody.flagForReview = true;
         }
 
-        const response = await fetch(`http://localhost:3000/api/comments/${reviewId}/reply`, {
+        const response = await fetch(`/api/comments/${reviewId}/reply`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -630,7 +630,7 @@ async function submitReview(rating, bookingId) {
         
         console.log('Submitting to API:', reviewData);
         
-        const response = await fetch('http://localhost:3000/api/comments', {
+        const response = await fetch('/api/comments', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -682,7 +682,7 @@ async function showSidebarHotelDetailModal(hotelId) {
         // Try to fetch hotel details from API
         let hotel = null;
         try {
-            const response = await fetch(`http://localhost:3000/api/hotels/${hotelId}`);
+            const response = await fetch(`/api/hotels/${hotelId}`);
             if (response.ok) {
                 const apiResponse = await response.json();
                 hotel = apiResponse.data || apiResponse; // Handle both formats
@@ -1028,7 +1028,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         try {
             // Check comment/reply ban status
-            const commentBanResponse = await fetch('http://localhost:3000/api/comments/ban-status', {
+            const commentBanResponse = await fetch('/api/comments/ban-status', {
                 headers: {
                     'user-id': userId
                 }
@@ -1043,7 +1043,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             // Check booking block status
             console.log('🔍 Checking booking block status on page load for userId:', userId);
-            const bookingBlockResponse = await fetch(`http://localhost:3000/api/users/${userId}/block-status`);
+            const bookingBlockResponse = await fetch(`/api/users/${userId}/block-status`);
             if (bookingBlockResponse.ok) {
                 const blockData = await bookingBlockResponse.json();
                 console.log('📋 Booking block response:', blockData);
@@ -1395,8 +1395,8 @@ document.addEventListener('DOMContentLoaded', function() {
             // Get userId from localStorage for VIP discount
             const userId = localStorage.getItem('userId');
             const apiUrl = userId 
-                ? `http://localhost:3000/api/tours/${tourId}?userId=${userId}`
-                : `http://localhost:3000/api/tours/${tourId}`;
+                ? `/api/tours/${tourId}?userId=${userId}`
+                : `/api/tours/${tourId}`;
             
             // Fetch tour data from API
             const response = await fetch(apiUrl);
@@ -1526,7 +1526,7 @@ document.addEventListener('DOMContentLoaded', function() {
         };
 
         try {
-            const res = await fetch(`http://localhost:3000/api/comments/stats?tourId=${tourId}`);
+            const res = await fetch(`/api/comments/stats?tourId=${tourId}`);
             if (!res.ok) throw new Error(`stats ${res.status}`);
             const stats = await res.json();
 
@@ -1987,7 +1987,7 @@ document.addEventListener('DOMContentLoaded', function() {
     async function loadRelatedTours() {
         try {
             const response = await fetch(
-                `http://localhost:3000/api/tours/${currentTour._id}/related?limit=3`);
+                `/api/tours/${currentTour._id}/related?limit=3`);
             if (!response.ok) throw new Error(`related ${response.status}`);
 
             const data = await response.json();
@@ -2042,7 +2042,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const destination = currentTour?.country || 'general';
             console.log(`🔄 No admin-selected hotels, trying destination: ${destination}`);
             
-            let response = await fetch(`http://localhost:3000/api/hotels/destination/${encodeURIComponent(destination)}`);
+            let response = await fetch(`/api/hotels/destination/${encodeURIComponent(destination)}`);
             let hotels = [];
             
             if (response.ok) {
@@ -2053,7 +2053,7 @@ document.addEventListener('DOMContentLoaded', function() {
             // 🔄 FALLBACK 2: General hotels if no destination-specific hotels
             if (!hotels || hotels.length === 0) {
                 console.log(`🔄 No destination hotels, using general hotels`);
-                const fallbackResponse = await fetch('http://localhost:3000/api/hotels?limit=3');
+                const fallbackResponse = await fetch('/api/hotels?limit=3');
                 if (fallbackResponse.ok) {
                     hotels = await fallbackResponse.json();
                 }
@@ -2459,7 +2459,7 @@ document.addEventListener('DOMContentLoaded', function() {
             console.log('👨‍✈️ Loading guide details for:', guideId);
             
             // Fetch guide details from API
-            const response = await fetch(`http://localhost:3000/api/tour-guides/${guideId}`);
+            const response = await fetch(`/api/tour-guides/${guideId}`);
             if (!response.ok) {
                 throw new Error('Failed to load guide details');
             }
@@ -2707,7 +2707,7 @@ document.addEventListener('DOMContentLoaded', function() {
             
             console.log('🔍 Checking review eligibility for user:', userId, 'tour:', tourId);
             
-            const response = await fetch(`http://localhost:3000/api/comments/can-review/${tourId}`, {
+            const response = await fetch(`/api/comments/can-review/${tourId}`, {
                 headers: {
                     'user-id': userId
                 }
@@ -2776,7 +2776,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
             
-            const apiUrl = `http://localhost:3000/api/comments?tourId=${tourIdParam}`;
+            const apiUrl = `/api/comments?tourId=${tourIdParam}`;
             console.log('🌐 Calling API:', apiUrl);
             
             const response = await fetch(apiUrl);
@@ -3346,7 +3346,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     const urlParams = new URLSearchParams(window.location.search);
                     const tourId = urlParams.get('id') || currentTour._id || currentTour.id;
                     
-                    const response = await fetch(`http://localhost:3000/api/tours/${tourId}/gallery`);
+                    const response = await fetch(`/api/tours/${tourId}/gallery`);
                     if (response.ok) {
                         const data = await response.json();
                         galleryData = data.gallery || data || [];
@@ -3938,7 +3938,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 // Remove from wishlist via API
                 console.log('🗑️ Removing from wishlist:', tourId);
                 
-                const response = await fetch(`http://localhost:3000/api/profile/${userId}/wishlist/${tourId}`, {
+                const response = await fetch(`/api/profile/${userId}/wishlist/${tourId}`, {
                     method: 'DELETE'
                 });
                 
@@ -3960,7 +3960,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 // Add to wishlist via API
                 console.log('➕ Adding to wishlist:', tourId);
                 
-                const response = await fetch(`http://localhost:3000/api/profile/${userId}/wishlist`, {
+                const response = await fetch(`/api/profile/${userId}/wishlist`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -4128,7 +4128,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const params = new URLSearchParams({ adults, children });
         if (hotelId) params.set('hotelId', hotelId);
         if (departureDate) params.set('departureDate', departureDate);
-        const res = await fetch(`http://localhost:3000/api/tours/${tourId}/quote?${params}`);
+        const res = await fetch(`/api/tours/${tourId}/quote?${params}`);
         if (!res.ok) throw new Error(`Quote failed: HTTP ${res.status}`);
         return res.json();
     }
@@ -4216,7 +4216,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             console.log(`🌐 Fetching block status from API: /api/users/${currentUser.userId}/block-status`);
-            const response = await fetch(`http://localhost:3000/api/users/${currentUser.userId}/block-status`);
+            const response = await fetch(`/api/users/${currentUser.userId}/block-status`);
             const data = await response.json();
             
             console.log('📋 Block status response:', data);
@@ -4292,7 +4292,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 // Try to fetch hotels from API as fallback
                 try {
                     // Try destination-specific API first
-                    let response = await fetch(`http://localhost:3000/api/hotels/destination/${encodeURIComponent(destination)}`);
+                    let response = await fetch(`/api/hotels/destination/${encodeURIComponent(destination)}`);
                     
                     if (response.ok) {
                         const result = await response.json();
@@ -4304,7 +4304,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     // Fallback if no hotels found
                     if (!destinationHotels || destinationHotels.length === 0) {
                         console.log(`❌ No hotels found for ${destination}, using general hotels`);
-                        const fallbackResponse = await fetch('http://localhost:3000/api/hotels?limit=3');
+                        const fallbackResponse = await fetch('/api/hotels?limit=3');
                         if (fallbackResponse.ok) {
                             const fallbackResult = await fallbackResponse.json();
                             destinationHotels = fallbackResult.data || fallbackResult;
@@ -4933,7 +4933,7 @@ document.addEventListener('DOMContentLoaded', function() {
             // Try to fetch hotel details from API
             let hotel = null;
             try {
-                const response = await fetch(`http://localhost:3000/api/hotels/${hotelId}`);
+                const response = await fetch(`/api/hotels/${hotelId}`);
                 if (response.ok) {
                     const apiResponse = await response.json();
                     hotel = apiResponse.data || apiResponse; // Handle both formats
@@ -5754,7 +5754,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!likeBtn) return;
         
         try {
-            const response = await fetch(`http://localhost:3000/api/comments/${reviewId}/helpful`, {
+            const response = await fetch(`/api/comments/${reviewId}/helpful`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -5875,7 +5875,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const description = modal.querySelector('#reportDescription').value;
             
             try {
-                const response = await fetch(`http://localhost:3000/api/comments/${reviewId}/report`, {
+                const response = await fetch(`/api/comments/${reviewId}/report`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -6549,7 +6549,7 @@ async function showAllHotelsModal() {
             console.log(`🔄 No admin-selected hotels, loading all hotels for destination: ${destination}`);
             
             try {
-                const response = await fetch(`http://localhost:3000/api/hotels/destination/${encodeURIComponent(destination)}`);
+                const response = await fetch(`/api/hotels/destination/${encodeURIComponent(destination)}`);
                 if (response.ok) {
                     hotels = await response.json();
                     console.log(`✅ Found ${hotels.length} hotels for ${destination}`);
@@ -6562,7 +6562,7 @@ async function showAllHotelsModal() {
             if (!hotels || hotels.length === 0) {
                 console.log('🔄 No destination-specific hotels, loading all hotels...');
                 try {
-                    const response = await fetch('http://localhost:3000/api/hotels');
+                    const response = await fetch('/api/hotels');
                     if (response.ok) {
                         hotels = await response.json();
                         console.log(`✅ Loaded ${hotels.length} hotels (all destinations)`);

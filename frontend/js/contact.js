@@ -1,5 +1,5 @@
 // frontend/js/contact.js - Enhanced Contact Form with API Integration
-const API_BASE_URL = 'http://localhost:3000/api';
+const API_BASE_URL = '/api';
 
 document.addEventListener('DOMContentLoaded', () => {
   const contactForm = document.querySelector('#contactForm');

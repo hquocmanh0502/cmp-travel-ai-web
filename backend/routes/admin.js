@@ -5,6 +5,7 @@ const router = express.Router();
 const Tour = require('../models/Tour');
 const User = require('../models/User');
 const Booking = require('../models/Booking');
+const { REVENUE_MATCH, NET_REVENUE, netRevenue } = require('../services/revenueMath');
 
 const { buildSeasonFactors, calendarMonth, calendarDay, round10 } = require('../services/seasonalPricing');
 const { cancelAndRefund } = require('../services/refundService');
@@ -14,7 +15,6 @@ const { guideCostOf, tourCostOf, pageByTrip, tripSummary } = require('../service
 const Hotel = require('../models/Hotel');
 const Feedback = require('../models/Feedback');
 const Blog = require('../models/Blog');
-const CMPWallet = require('../models/CMPWallet');
 
 // Xác thực quản trị thật (JWT + kiểm tra role trong DB).
 const { isAdmin } = require('../middleware/adminAuth');
@@ -25,8 +25,8 @@ const { isAdmin } = require('../middleware/adminAuth');
 router.get('/analytics/overview', isAdmin, async (req, res) => {
   try {
     // Get total revenue from paid bookings
-    const paidBookings = await Booking.find({ paymentStatus: 'paid' });
-    const totalRevenue = paidBookings.reduce((sum, booking) => sum + (booking.totalAmount || 0), 0);
+    const paidBookings = await Booking.find(REVENUE_MATCH);
+    const totalRevenue = paidBookings.reduce((sum, booking) => sum + netRevenue(booking), 0);
 
     // Get revenue growth (compare with previous period)
     const now = new Date();
@@ -36,14 +36,14 @@ router.get('/analytics/overview', isAdmin, async (req, res) => {
     const currentPeriodRevenue = await Booking.aggregate([
       {
         $match: {
-          paymentStatus: 'paid',
+          ...REVENUE_MATCH,
           bookingDate: { $gte: thirtyDaysAgo }
         }
       },
       {
         $group: {
           _id: null,
-          total: { $sum: '$totalAmount' }
+          total: { $sum: NET_REVENUE }
         }
       }
     ]);
@@ -51,14 +51,14 @@ router.get('/analytics/overview', isAdmin, async (req, res) => {
     const previousPeriodRevenue = await Booking.aggregate([
       {
         $match: {
-          paymentStatus: 'paid',
+          ...REVENUE_MATCH,
           bookingDate: { $gte: sixtyDaysAgo, $lt: thirtyDaysAgo }
         }
       },
       {
         $group: {
           _id: null,
-          total: { $sum: '$totalAmount' }
+          total: { $sum: NET_REVENUE }
         }
       }
     ]);
@@ -104,12 +104,12 @@ router.get('/analytics/overview', isAdmin, async (req, res) => {
 
     // Get top tours by bookings
     const topTours = await Booking.aggregate([
-      { $match: { paymentStatus: 'paid' } },
+      { $match: REVENUE_MATCH },
       {
         $group: {
           _id: '$tourId',
           bookingCount: { $count: {} },
-          totalRevenue: { $sum: '$totalAmount' }
+          totalRevenue: { $sum: NET_REVENUE }
         }
       },
       {
@@ -133,7 +133,7 @@ router.get('/analytics/overview', isAdmin, async (req, res) => {
     const revenueByMonth = await Booking.aggregate([
       {
         $match: {
-          paymentStatus: 'paid',
+          ...REVENUE_MATCH,
           bookingDate: { $gte: twelveMonthsAgo }
         }
       },
@@ -143,7 +143,7 @@ router.get('/analytics/overview', isAdmin, async (req, res) => {
             year: { $year: '$bookingDate' },
             month: { $month: '$bookingDate' }
           },
-          revenue: { $sum: '$totalAmount' },
+          revenue: { $sum: NET_REVENUE },
           bookings: { $count: {} }
         }
       },
@@ -234,9 +234,9 @@ router.get('/export/full-data', isAdmin, async (req, res) => {
         const bookingCount = await Booking.countDocuments({ tourId: tour._id, status: { $ne: 'cancelled' } });
         const paidBookings = await Booking.find({ 
           tourId: tour._id, 
-          paymentStatus: 'paid' 
+          ...REVENUE_MATCH
         });
-        const totalRevenue = paidBookings.reduce((sum, b) => sum + (b.totalAmount || 0), 0);
+        const totalRevenue = paidBookings.reduce((sum, b) => sum + netRevenue(b), 0);
 
         return {
           _id: tour._id,
@@ -260,7 +260,7 @@ router.get('/export/full-data', isAdmin, async (req, res) => {
     const revenueByMonth = await Booking.aggregate([
       {
         $match: {
-          paymentStatus: 'paid',
+          ...REVENUE_MATCH,
           bookingDate: { $gte: twelveMonthsAgo }
         }
       },
@@ -270,7 +270,7 @@ router.get('/export/full-data', isAdmin, async (req, res) => {
             year: { $year: '$bookingDate' },
             month: { $month: '$bookingDate' }
           },
-          revenue: { $sum: '$totalAmount' },
+          revenue: { $sum: NET_REVENUE },
           bookings: { $sum: 1 }
         }
       },
@@ -379,9 +379,9 @@ router.get('/tours', isAdmin, async (req, res) => {
           const bookingCount = await Booking.countDocuments({ tourId: tour._id, status: { $ne: 'cancelled' } });
           const paidBookings = await Booking.find({ 
             tourId: tour._id, 
-            paymentStatus: 'paid' 
+            ...REVENUE_MATCH
           });
-          const totalRevenue = paidBookings.reduce((sum, b) => sum + (b.totalAmount || 0), 0);
+          const totalRevenue = paidBookings.reduce((sum, b) => sum + netRevenue(b), 0);
 
           return {
             ...tour.toObject(),
@@ -408,9 +408,9 @@ router.get('/tours', isAdmin, async (req, res) => {
           const bookingCount = await Booking.countDocuments({ tourId: tour._id, status: { $ne: 'cancelled' } });
           const paidBookings = await Booking.find({ 
             tourId: tour._id, 
-            paymentStatus: 'paid' 
+            ...REVENUE_MATCH
           });
-          const totalRevenue = paidBookings.reduce((sum, b) => sum + (b.totalAmount || 0), 0);
+          const totalRevenue = paidBookings.reduce((sum, b) => sum + netRevenue(b), 0);
 
           return {
             ...tour.toObject(),

@@ -49,7 +49,7 @@ const Revenue = () => {
         groupBy: groupBy
       });
 
-      const response = await fetch(`http://localhost:3000/api/admin/revenue/stats?${params}`);
+      const response = await fetch(`/api/admin/revenue/stats?${params}`);
       const data = await response.json();
 
       console.log('📦 Revenue API response:', data);
@@ -76,7 +76,7 @@ const Revenue = () => {
         format: format
       });
 
-      const response = await fetch(`http://localhost:3000/api/admin/revenue/export?${params}`);
+      const response = await fetch(`/api/admin/revenue/export?${params}`);
       
       if (format === 'csv') {
         const blob = await response.blob();

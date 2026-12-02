@@ -35,7 +35,7 @@ const BanManagement = () => {
     duration: 24
   });
 
-  const API_BASE = 'http://localhost:3000/api/admin-ban';
+  const API_BASE = '/api/admin-ban';
 
   useEffect(() => {
     fetchStats();

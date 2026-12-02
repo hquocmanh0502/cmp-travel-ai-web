@@ -57,8 +57,9 @@ module.exports = {
   //   off   = nhu truoc (12 cong cu + chatModel)
   //   tools = chi gui cong cu cua nhom cau hoi, van chatModel
   //   full  = them chon model theo nhom (ml/router/labels.json "models")
-  // Mac dinh off cho den khi bai do dau cuoi (scripts/eval-chat-router.js) dat.
-  routerMode: ['off', 'tools', 'full'].includes(process.env.CHAT_ROUTER) ? process.env.CHAT_ROUTER : 'off',
+  // Mac dinh tools: van chatModel, chi bot cong cu khi router du tu tin (do tin
+  // cay thap -> tu quay ve du 12 cong cu). Dat CHAT_ROUTER=off de tat han.
+  routerMode: ['off', 'tools', 'full'].includes(process.env.CHAT_ROUTER) ? process.env.CHAT_ROUTER : 'tools',
   embeddingModel: process.env.CHAT_EMBEDDING_MODEL || 'text-embedding-3-small',
   // Model re cho viec phu (trich so thich dai han - chat/shared/memory.js)
   memoryModel: process.env.CHAT_MEMORY_MODEL || miniModel,

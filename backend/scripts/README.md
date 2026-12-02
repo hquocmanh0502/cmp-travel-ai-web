@@ -62,11 +62,6 @@ Các script seed, chuyển đổi và phục hồi có thể thay thế hoặc x
 
 ## Tạo dữ liệu mẫu
 
-- [add-additional-hotels.js](add-additional-hotels.js) — Bổ sung khách sạn mẫu cho các quốc gia còn thiếu trong danh mục.
-- [add-all-missing-hotels.js](add-all-missing-hotels.js) — Nạp danh sách khách sạn bổ sung cho nhiều điểm đến và tổng hợp số lượng theo nước.
-- [add-thailand-hotels.js](add-thailand-hotels.js) — Bổ sung khách sạn tại Thái Lan và đếm lại danh mục của nước này.
-- [create-complete-hotels-database.js](create-complete-hotels-database.js) — Xóa danh mục khách sạn rồi tạo lại từ bộ mẫu theo quốc gia.
-- [create-sample-hotels.js](create-sample-hotels.js) — Xóa danh mục khách sạn rồi nạp bộ mẫu cho các quốc gia được chọn.
 - [seed-hotels.js](seed-hotels.js) — Nạp lại khách sạn từ hotels-complete.json và hotels-by-destination.json theo schema hiện hành.
 - [add-gallery-images.js](add-gallery-images.js) — Bổ sung ảnh theo quốc gia và chủ đề cho các tour còn thiếu bộ ảnh.
 - [add-gallery-and-comments.js](add-gallery-and-comments.js) — Tạo bộ ảnh và bình luận mẫu cho tour.

@@ -123,7 +123,7 @@
   function verifySession() {
     if (!getToken()) return Promise.resolve(null);
 
-    return originalFetch('http://localhost:3000/api/auth/me', {
+    return originalFetch('/api/auth/me', {
       headers: { Authorization: 'Bearer ' + getToken() }
     })
       .then(function (res) {

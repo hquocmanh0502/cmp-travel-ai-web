@@ -36,7 +36,7 @@
     const userId = localStorage.getItem('userId');
     if (!orderCode || !userId) return undefined;
     try {
-      const r = await fetch(`http://localhost:3000/api/wallet/${userId}/topup/check-payos/${encodeURIComponent(orderCode)}`);
+      const r = await fetch(`/api/wallet/${userId}/topup/check-payos/${encodeURIComponent(orderCode)}`);
       const data = await r.json();
       return data && data.status;
     } catch {
