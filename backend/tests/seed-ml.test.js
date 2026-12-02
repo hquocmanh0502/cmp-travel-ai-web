@@ -153,6 +153,73 @@ const cases = [
     assert.strictEqual(w.vipSince, null);
   }],
 
+  ['reviews: planReviews dung ty le, phan bo sao, lech khia canh', () => {
+    const { rng } = require('../scripts/seed-ml/random');
+    const { planReviews, ASPECTS } = require('../scripts/seed-ml/reviews');
+    const done = Array.from({ length: 1000 }, (_, i) => ({ bookingId: `b${i}`, tourName: 'Kyoto', pois: ['Fushimi Inari', 'Gion'] }));
+    const specs = planReviews(done, rng(3));
+    assert.ok(specs.length >= 660 && specs.length <= 740, `so danh gia ${specs.length}`);
+    const stars = countBy(specs, s => s.rating);
+    [1, 2, 3].forEach(r => assert.ok(stars[r] >= 0.08 * specs.length, `sao ${r}: ${stars[r]}`));
+    const vi = specs.filter(s => s.lang === 'vi').length / specs.length;
+    assert.ok(vi >= 0.25 && vi <= 0.35, `ty le vi ${vi}`);
+    assert.ok(specs.every(s => ASPECTS.every(a => s.detailedRating[a] >= 1 && s.detailedRating[a] <= 5)));
+    const off = specs.filter(s => ASPECTS.some(a => Math.abs(s.detailedRating[a] - s.rating) >= 2)).length / specs.length;
+    assert.ok(off >= 0.10 && off <= 0.22, `ty le lech ${off}`);
+    assert.ok(specs.filter(s => s.voice === 'vi_no_diacritics').every(s => s.lang === 'vi'));
+  }],
+
+  ['reviews: generateTexts loai cau hong, thu lai 503, dung dem, nhan dung', async () => {
+    const fs = require('fs');
+    const os = require('os');
+    const path = require('path');
+    const { generateTexts, polarity } = require('../scripts/seed-ml/reviews');
+    const spec = (i, lang) => ({ bookingId: `b${i}`, tourName: 'Kyoto', pois: ['Gion'], rating: 4, lang, length: 'short', voice: 'couple',
+      detailedRating: { guide: 5, accommodation: 2, transportation: 3, food: 4, activities: 4, valueForMoney: 1 } });
+    const specs = [spec(0, 'en'), spec(1, 'vi'), spec(2, 'en')];
+    const good = {
+      b0: { text: 'Our guide Kenji was brilliant and funny, but the hotel room smelled of smoke all week.', mentioned: ['guide', 'accommodation'] },
+      b1: { text: 'Hướng dẫn viên rất nhiệt tình, nhưng giá tour quá cao so với những gì nhận được.', mentioned: ['guide', 'valueForMoney'] },
+      b2: { text: 'The bus between temples was slow and cramped, though dinner in Gion made up for it.', mentioned: ['transportation', 'food'] }
+    };
+    const replies = [
+      () => ({ content: 'not json at all' }),
+      () => ({ content: JSON.stringify([
+        { id: 'b0', ...good.b0 },
+        { id: 'b1', text: 'Huong dan vien nhiet tinh nhung gia qua cao so voi chat luong.', mentioned: ['guide'] }, // vi khong dau -> loai
+        { id: 'b2', text: 'Solid 5 stars, the bus was slow but dinner was great in Gion.', mentioned: ['food'] }     // "5 stars" -> loai
+      ]) }),
+      () => { const e = new Error('overloaded'); e.status = 503; throw e; },
+      () => ({ content: '```json\n' + JSON.stringify([{ id: 'b1', ...good.b1 }, { id: 'b2', ...good.b2 }]) + '\n```' })
+    ];
+    let calls = 0;
+    const llm = { invoke: async () => replies[Math.min(calls++, replies.length - 1)]() };
+    const cacheFile = path.join(os.tmpdir(), `seed-ml-cache-${process.pid}.jsonl`);
+    try {
+      const out = await generateTexts(specs, { llm, cacheFile, batch: 10, delayMs: 1, log: () => {} });
+      assert.strictEqual(out.length, 3);
+      assert.ok(out.every(o => o.text && o.text.length >= 40));
+      assert.strictEqual(out.find(o => o.bookingId === 'b1').text, good.b1.text);
+      assert.deepStrictEqual(out.find(o => o.bookingId === 'b0').labels, { guide: polarity(5), accommodation: polarity(2) });
+      assert.strictEqual(calls, 4, `goi LLM ${calls} lan`);
+      calls = 0;
+      const again = await generateTexts(specs, { llm, cacheFile, batch: 10, delayMs: 1, log: () => {} });
+      assert.strictEqual(calls, 0, 'chay lai phai doc dem');
+      assert.deepStrictEqual(again.map(o => o.text), out.map(o => o.text));
+    } finally { fs.rmSync(cacheFile, { force: true }); }
+  }],
+
+  ['reviews: validateText', () => {
+    const { validateText } = require('../scripts/seed-ml/reviews');
+    const base = { lang: 'en', voice: 'couple', mentioned: ['food'], text: 'Dinner at the riverside market was the best meal we had on the whole trip.' };
+    assert.strictEqual(validateText(base, []), null);
+    assert.match(validateText({ ...base, text: 'Too short.' }, []), /ngan/);
+    assert.match(validateText({ ...base, mentioned: ['wifi'] }, []), /khia canh/);
+    assert.match(validateText({ ...base, text: base.text + ' 4 sao.' }, []), /so sao/);
+    assert.match(validateText(base, [base.text.replace('best', 'nicest')]), /trung/);
+    assert.strictEqual(validateText({ ...base, lang: 'vi', voice: 'vi_no_diacritics', text: 'Bua toi o cho dem ben song ngon nhat ca chuyen, gia lai re.' }, []), null);
+  }],
+
   ['plan: cung hat giong -> cung du lieu', () => {
     const { rng } = require('../scripts/seed-ml/random');
     const { planCustomers, planBookings } = require('../scripts/seed-ml/plan');
