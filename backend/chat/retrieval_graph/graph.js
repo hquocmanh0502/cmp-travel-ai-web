@@ -195,6 +195,9 @@ function verify(state) {
       verifyAttempts: 1,
       // Co the bo dinh tuyen da cat mat cong cu can thiet -> lan viet lai mo du
       routeEscalated: true,
+      // Luot da dinh tuyen ma het vong cong cu: danh lai DUNG 1 vong de lan sua
+      // goi duoc cong cu vua mo (vd quote_price). Che do off giu nguyen nhu cu.
+      ...(activeRoute(state) && state.toolRounds >= config.maxToolRounds ? { toolRounds: config.maxToolRounds - 1 } : {}),
       verified: { ok: false, unsupported, retry: true },
       messages: [new HumanMessage({ content: VERIFY_FEEDBACK(unsupported.map(a => `$${a.toLocaleString('en-US')}`)), name: VERIFIER })]
     };

@@ -106,6 +106,52 @@ const cases = [
     assert.strictEqual(r.seen[1].text, 'adjust for me pls');
   }],
 
+  ['het vong cong cu roi verify bat: lan sua van co 1 vong voi du 12 cong cu (Codex review)', async () => {
+    config.routerMode = 'full';
+    const chit = { label: 'chitchat', confidence: 0.9, fallback: false, reason: 'confident', tools: ['site_help'], model: 'gpt-4o-mini' };
+    const call = () => new AIMessage({ content: '', tool_calls: [{ id: `c${Math.random()}`, name: 'site_help', args: { topic: 'price' } }] });
+    const steps = [call, call, call, call, call, say('It costs $987,654.'), call, say('Let me give you the exact quote.')];
+    const m = scripted(steps);
+    setRouterForTest(fakeRouter(chit)); setModelFactoryForTest(m.factory);
+    await ask([new HumanMessage('is it expensive')]);
+    const retry = m.calls[6];
+    assert(retry, `chi co ${m.calls.length} lan goi model`);
+    assert.deepStrictEqual(retry, { model: config.chatModel, tools: ALL });
+    // sau vong danh rieng do: buoc tra loi, khong con cong cu
+    assert.strictEqual(m.calls[7].tools, null);
+  }],
+
+  ['off: het vong roi verify bat -> giu nguyen hanh vi cu (khong them vong)', async () => {
+    config.routerMode = 'off';
+    const call = () => new AIMessage({ content: '', tool_calls: [{ id: `c${Math.random()}`, name: 'site_help', args: { topic: 'price' } }] });
+    const m = scripted([call, call, call, call, call, say('It costs $987,654.'), say('Sorry, I cannot confirm a price.')]);
+    setRouterForTest(fakeRouter(SITE)); setModelFactoryForTest(m.factory);
+    await ask([new HumanMessage('is it expensive')]);
+    assert.strictEqual(m.calls[6].tools, null);
+  }],
+
+  ['router THAT trong graph: cau ro rang -> tap con; tiep noi / hai y -> du cong cu hoac hop (Codex review)', async () => {
+    config.routerMode = 'tools';
+    setRouterForTest(null); // dung chat/shared/router.js + ml/router/model.json that
+    const run = async (messages) => {
+      const m = scripted([say('ok')]);
+      setModelFactoryForTest(m.factory);
+      const state = await ask(messages);
+      return { state, tools: m.calls[0].tools };
+    };
+    const wallet = await run([new HumanMessage('how do I top up my wallet')]);
+    assert.strictEqual(wallet.state.route.label, 'site_help');
+    assert.deepStrictEqual(wallet.tools, ['site_help']);
+
+    const follow = await run([new HumanMessage('Tour Kyoto giá bao nhiêu?'), new AIMessage('Bạn đi mấy người?'), new HumanMessage('vậy 3 người thì sao?')]);
+    assert.strictEqual(follow.state.route.fallback, true);
+    assert.deepStrictEqual(follow.tools, ALL);
+
+    const two = await run([new HumanMessage('giá tour Kyoto 2 người và nên ăn gì ở đó')]);
+    assert(two.tools.length === ALL.length || (two.tools.includes('quote_price') && two.tools.includes('search_knowledge')),
+      `cau hai y chi nhan ${two.tools.join(',')}`);
+  }],
+
   ['het luot cong cu: model khong bind cong cu (nhu cu)', async () => {
     config.routerMode = 'tools';
     const call = () => new AIMessage({ content: '', tool_calls: [{ id: `c${Math.random()}`, name: 'site_help', args: { topic: 'wallet' } }] });
