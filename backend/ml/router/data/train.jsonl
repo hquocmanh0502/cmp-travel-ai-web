@@ -4,22 +4,22 @@
 {"text": "Show me tours in Europe under $4,000", "label": "search_tours", "lang": "en", "source": "llm"}
 {"text": "Gợi ý vài tour văn hoá cho người lớn tuổi", "label": "search_tours", "lang": "vi", "source": "llm"}
 {"text": "Does the Florence tour include entrance tickets to the museums?", "label": "tour_info", "lang": "en", "source": "llm"}
-{"text": "Lịch trình tour Lauterbrunnen từng ngày thế nào?", "label": "tour_info", "lang": "vi", "source": "llm"}
+{"text": "Tour Munich mỗi ngày đi những đâu?", "label": "tour_info", "lang": "vi", "source": "llm"}
 {"text": "tour paris co bao gom ve may bay ko", "label": "tour_info", "lang": "vi", "source": "llm"}
 {"text": "How physically demanding is the Santorini tour?", "label": "tour_info", "lang": "en", "source": "llm"}
 {"text": "Tour Kyoto có phù hợp trẻ em 5 tuổi không?", "label": "tour_info", "lang": "vi", "source": "llm"}
-{"text": "Which dates can I join the Barcelona tour next month?", "label": "departures", "lang": "en", "source": "llm"}
+{"text": "Is the Valencia tour running on any weekend in March?", "label": "departures", "lang": "en", "source": "llm"}
 {"text": "Tour Lisbon tuần đầu tháng 2 còn chỗ không bạn?", "label": "departures", "lang": "vi", "source": "llm"}
 {"text": "lich khoi hanh tour rome thang 3", "label": "departures", "lang": "vi", "source": "llm"}
 {"text": "When is the next departure for the Maldives tour?", "label": "departures", "lang": "en", "source": "llm"}
 {"text": "Tour Tokyo còn bao nhiêu ghế ngày 15?", "label": "departures", "lang": "vi", "source": "llm"}
-{"text": "How much is the Paris tour for 2 adults?", "label": "price", "lang": "en", "source": "llm"}
+{"text": "What would two adults pay for the Amsterdam trip?", "label": "price", "lang": "en", "source": "llm"}
 {"text": "Cho mình hỏi giá tour Osaka cho 3 người lớn", "label": "price", "lang": "vi", "source": "llm"}
 {"text": "gia tour bangkok 2 nguoi lon 1 tre em bn", "label": "price", "lang": "vi", "source": "llm"}
 {"text": "What's the total for 3 adults and a 6-year-old on the Rome tour?", "label": "price", "lang": "en", "source": "llm"}
 {"text": "Em bé 1 tuổi đi tour Barcelona có mất tiền không?", "label": "price", "lang": "vi", "source": "llm"}
-{"text": "I have 10 days and $9,000 per person, we love beaches. Where should we go?", "label": "plan_trip", "lang": "en", "source": "llm"}
-{"text": "Gợi ý chuyến đi 7 ngày, ngân sách 6000 đô mỗi người, thích ẩm thực", "label": "plan_trip", "lang": "vi", "source": "llm"}
+{"text": "We get 11 days off and around $8k each, beaches and seafood, ideas?", "label": "plan_trip", "lang": "en", "source": "llm"}
+{"text": "Có 9 ngày và khoảng 7000 đô một người, mình mê đồ ăn đường phố thì đi đâu?", "label": "plan_trip", "lang": "vi", "source": "llm"}
 {"text": "muon di 2 nuoc trong 12 ngay, thich lich su", "label": "plan_trip", "lang": "vi", "source": "llm"}
 {"text": "Can you combine Paris with another city for a two-week trip?", "label": "plan_trip", "lang": "en", "source": "llm"}
 {"text": "Mình thích Maldives nhưng muốn ghép thêm một nơi có di tích lịch sử", "label": "plan_trip", "lang": "vi", "source": "llm"}
@@ -46,7 +46,7 @@
 {"text": "How do I add money to my wallet?", "label": "site_help", "lang": "en", "source": "llm"}
 {"text": "Mình có thể trả tiền tour bằng chuyển khoản ngân hàng không?", "label": "site_help", "lang": "vi", "source": "llm"}
 {"text": "cach dung smart tour", "label": "site_help", "lang": "vi", "source": "llm"}
-{"text": "How can I contact CMP Travel?", "label": "site_help", "lang": "en", "source": "llm"}
+{"text": "Is there a hotline I can call for support?", "label": "site_help", "lang": "en", "source": "llm"}
 {"text": "Trang gallery ở đâu?", "label": "site_help", "lang": "vi", "source": "llm"}
 {"text": "Any articles on your blog about travelling in Italy?", "label": "blog", "lang": "en", "source": "llm"}
 {"text": "Có bài viết nào về Maldives không?", "label": "blog", "lang": "vi", "source": "llm"}
@@ -71,7 +71,7 @@
 {"text": "What's the best rated tour you have?", "label": "search_tours", "lang": "en", "source": "llm"}
 {"text": "any tours wiht mountains and hiking", "label": "search_tours", "lang": "en", "source": "llm"}
 {"text": "Recommend a family friendly tour for kids", "label": "search_tours", "lang": "en", "source": "llm"}
-{"text": "Do you have tours in Dubai?", "label": "search_tours", "lang": "en", "source": "llm"}
+{"text": "Any trips to the Middle East?", "label": "search_tours", "lang": "en", "source": "llm"}
 {"text": "which tours are in france", "label": "search_tours", "lang": "en", "source": "llm"}
 {"text": "I want a relaxing beach holiday, what do you have?", "label": "search_tours", "lang": "en", "source": "llm"}
 {"text": "Are there any food tours?", "label": "search_tours", "lang": "en", "source": "llm"}
@@ -266,7 +266,7 @@
 {"text": "4 nguoi lon tour barcelona het bao nhieu", "label": "price", "lang": "vi", "source": "llm"}
 {"text": "gia la usd hay vnd vay", "label": "price", "lang": "vi", "source": "llm"}
 {"text": "ngay nao di tour amsterdam re nhat", "label": "price", "lang": "vi", "source": "llm"}
-{"text": "tour ha noi gia bao nhieu", "label": "price", "lang": "vi", "source": "llm"}
+{"text": "tour sai gon bao nhieu tien", "label": "price", "lang": "vi", "source": "llm"}
 {"text": "tour delhi 2 lon 1 tre 7 tuoi 1 em be tong bn", "label": "price", "lang": "vi", "source": "llm"}
 {"text": "tour langkawi 2 nguoi gia sao", "label": "price", "lang": "vi", "source": "llm"}
 {"text": "tour florence 2000 do dung ko", "label": "price", "lang": "vi", "source": "llm"}

@@ -5,7 +5,7 @@
 - moi nhan thuoc labels.json (tap kiem tra that duoc them nhan "context")
 - moi dong co du truong text/label/lang/source
 - KHONG cau kiem tra nao trung voi cau huan luyen sau khi chuan hoa
-  (viet thuong, bo dau, bo dau cau), ke ca gan trung (Jaccard 3-gram ky tu >= 0.9)
+  (viet thuong, bo dau, bo dau cau), ke ca gan trung (Jaccard 3-gram ky tu >= 0.6)
 In "OK" va thoat 0 neu dat; liet ke loi va thoat 1 neu khong.
 """
 import json
@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
 LABELS = json.loads((HERE / "labels.json").read_text(encoding="utf-8"))["labels"]
 FIELDS = {"text", "label", "lang", "source"}
-NEAR_DUP = 0.9
+NEAR_DUP = 0.6
 
 
 def norm(s: str) -> str:
