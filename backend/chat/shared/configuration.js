@@ -5,6 +5,12 @@ module.exports = {
   // Model tra loi: gpt-4o goi cong cu va viet tieng Viet tot nhat; doi sang
   // gpt-4o-mini (CHAT_MODEL=gpt-4o-mini) neu muon re hon ~15 lan.
   chatModel: process.env.CHAT_MODEL || 'gpt-4o',
+  // Bo dinh tuyen ML (chat/shared/router.js, mo hinh o ml/router/model.json):
+  //   off   = nhu truoc (12 cong cu + chatModel)
+  //   tools = chi gui cong cu cua nhom cau hoi, van chatModel
+  //   full  = them chon model theo nhom (ml/router/labels.json "models")
+  // Mac dinh off cho den khi bai do dau cuoi (scripts/eval-chat-router.js) dat.
+  routerMode: ['off', 'tools', 'full'].includes(process.env.CHAT_ROUTER) ? process.env.CHAT_ROUTER : 'off',
   embeddingModel: process.env.CHAT_EMBEDDING_MODEL || 'text-embedding-3-small',
   // Model re cho viec phu (trich so thich dai han - chat/shared/memory.js)
   memoryModel: process.env.CHAT_MEMORY_MODEL || 'gpt-4o-mini',

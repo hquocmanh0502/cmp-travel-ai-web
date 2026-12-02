@@ -98,6 +98,7 @@ router.post('/message', optionalAuth, limiter, async (req, res) => {
   let finalText = '';   // cau tra loi cuoi cua agent (nguon chinh, khong phu thuoc stream)
   let cards = [];
   let verified = null;
+  let route = null;     // quyet dinh cua bo dinh tuyen ML (null khi CHAT_ROUTER=off)
   const toolCalls = []; // tham so cong cu cua luot nay -> tin hieu cho bo nho so thich
   try {
     // Checkpointer giu nguyen state cua cuoc chat (thread = sessionId): chi gui cau
@@ -121,6 +122,7 @@ router.post('/message', optionalAuth, limiter, async (req, res) => {
           send('token', { text });
         }
       } else if (mode === 'updates') {
+        if (chunk.loadContext) route = chunk.loadContext.route || null;
         if (chunk.agent) {
           const ai = chunk.agent.messages?.[0];
           if (ai?.tool_calls?.length) {
@@ -150,7 +152,17 @@ router.post('/message', optionalAuth, limiter, async (req, res) => {
     if (userId && !conv.userId) conv.userId = userId;
     conv.messages.push(
       { messageId: crypto.randomUUID(), sender: 'user', content: { text: message } },
-      { messageId: crypto.randomUUID(), sender: 'bot', content: { text: answer, cards } }
+      {
+        messageId: crypto.randomUUID(), sender: 'bot', content: { text: answer, cards },
+        // Log quyet dinh dinh tuyen de phan tich sau (nhom nao hay di duong lui...)
+        ...(route ? {
+          nlp: {
+            intent: route.label || undefined,
+            confidence: route.confidence,
+            entities: { router: config.routerMode, fallback: route.fallback, reason: route.reason, tools: route.tools, model: route.model }
+          }
+        } : {})
+      }
     );
     conv.sessionInfo = { ...(conv.sessionInfo?.toObject?.() || {}), lastActivity: new Date(), messageCount: conv.messages.length };
     await conv.save().catch(err => console.error('Chat history save failed:', err.message));

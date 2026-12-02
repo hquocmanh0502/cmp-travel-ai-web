@@ -23,20 +23,67 @@ const BY_NAME = Object.fromEntries(TOOLS.map(t => [t.name, t]));
 // Chi de khai bao schema cho model; cong cu duoc chay trong node `tools` (co ctx userId)
 const TOOL_SPECS = TOOLS.map(t => tool(async () => '', { name: t.name, description: t.description, schema: t.schema }));
 
-let models = null;
-function getModels() {
-  if (!models) {
+// Model goc theo ten (gpt-4o / gpt-4o-mini), tao 1 lan. Cong cu duoc bind moi
+// lan goi vi bo dinh tuyen co the chi gui mot phan.
+const baseModels = new Map();
+let modelFactory = null; // chi cho test
+function baseModel(name) {
+  if (modelFactory) return modelFactory(name);
+  if (!baseModels.has(name)) {
     const { ChatOpenAI } = require('@langchain/openai');
     // Thu lai / timeout do retryPolicy + TimeoutPolicy cua node agent lo (1 lop duy
     // nhat, thay duoc trong graph) -> client OpenAI khong tu thu lai them
-    const base = new ChatOpenAI({ model: config.chatModel, temperature: 0.2, streaming: true, maxRetries: 0, timeout: config.llmRunTimeoutMs });
-    models = { withTools: base.bindTools(TOOL_SPECS), plain: base };
+    baseModels.set(name, new ChatOpenAI({ model: name, temperature: 0.2, streaming: true, maxRetries: 0, timeout: config.llmRunTimeoutMs }));
   }
-  return models;
+  return baseModels.get(name);
 }
 
-/** Chi cho test: thay model that bang model kich ban (khong goi OpenAI). */
+// Override kieu cu { withTools, plain } (tests/chat/reliability.test.js,
+// scripts/eval-chat-verify.js): co thi dung nguyen, bo qua bo dinh tuyen.
+let models = null;
+/** Chi cho test: thay model that bang model kich ban (khong goi OpenAI). null = bo override. */
 function setModelsForTest(m) { models = m; }
+/** Chi cho test: fn(tenModel) -> model kich ban co bindTools() + invoke(). null = model that. */
+function setModelFactoryForTest(fn) { modelFactory = fn; baseModels.clear(); }
+
+// ---------------------------------------------------------------- bo dinh tuyen
+
+// Nap tre va an toan: thieu chat/shared/router.js hoac mo hinh hong -> null,
+// chatbot chay nhu CHAT_ROUTER=off
+let router;
+let routerOverride = null;
+function getRouter() {
+  if (routerOverride) return routerOverride;
+  if (router === undefined) {
+    try {
+      router = require('../shared/router');
+    } catch (err) {
+      console.warn('Chat router unavailable, running without it:', err.message);
+      router = null;
+    }
+  }
+  return router;
+}
+/** Chi cho test: router gia co route(text, { hasHistory }). null = router that. */
+function setRouterForTest(r) { routerOverride = r; }
+
+/** Quyet dinh dinh tuyen dang co hieu luc, null = 12 cong cu + model mac dinh. */
+function activeRoute(state) {
+  if (config.routerMode === 'off' || state.routeEscalated) return null;
+  const r = state.route;
+  return r && !r.fallback && Array.isArray(r.tools) ? r : null;
+}
+
+/** Model cho lan goi nay: chon theo nhom (full), bind dung bo cong cu. */
+function pickModel(state) {
+  const outOfRounds = state.toolRounds >= config.maxToolRounds;
+  if (models) return outOfRounds ? models.plain : models.withTools;
+  const r = activeRoute(state);
+  const base = baseModel((config.routerMode === 'full' && r?.model) || config.chatModel);
+  // Het luot cong cu -> model khong co cong cu, buoc phai tra loi
+  if (outOfRounds) return base;
+  return base.bindTools(r ? TOOL_SPECS.filter(s => r.tools.includes(s.name)) : TOOL_SPECS);
+}
 
 const textOf = (msg) => (typeof msg?.content === 'string'
   ? msg.content
@@ -97,9 +144,7 @@ function recentTurns(messages) {
 }
 
 async function agent(state) {
-  const { withTools, plain } = getModels();
-  // Het luot cong cu -> model khong co cong cu, buoc phai tra loi
-  const model = state.toolRounds >= config.maxToolRounds ? plain : withTools;
+  const model = pickModel(state);
   // Ngon ngu theo tin nhan MOI NHAT cua khach - ghi thang vao prompt (sau khi doc ket
   // qua cong cu tieng Anh, model hay tra loi tieng Anh cho cau hoi tieng Viet)
   const latest = customerMessages(state.messages).pop();
@@ -148,6 +193,8 @@ function verify(state) {
   if (unsupported.length && state.verifyAttempts < 1) {
     return {
       verifyAttempts: 1,
+      // Co the bo dinh tuyen da cat mat cong cu can thiet -> lan viet lai mo du
+      routeEscalated: true,
       verified: { ok: false, unsupported, retry: true },
       messages: [new HumanMessage({ content: VERIFY_FEEDBACK(unsupported.map(a => `$${a.toLocaleString('en-US')}`)), name: VERIFIER })]
     };
@@ -170,8 +217,24 @@ async function loadContext(state) {
     : null;
   return {
     memories: await memory.recall(state.userId),
-    pageTour: pageTour ? { id: String(pageTour._id), name: pageTour.name, country: pageTour.country, days: pageTour.durationDays } : null
+    pageTour: pageTour ? { id: String(pageTour._id), name: pageTour.name, country: pageTour.country, days: pageTour.durationDays } : null,
+    route: routeFor(state),
+    routeEscalated: false
   };
+}
+
+/** Phan loai cau MOI NHAT cua khach. Tat / loi -> null (khong lam hong cuoc chat). */
+function routeFor(state) {
+  if (config.routerMode === 'off') return null;
+  const r = getRouter();
+  if (!r) return null;
+  const asked = customerMessages(state.messages);
+  try {
+    return r.route(textOf(asked[asked.length - 1]), { hasHistory: asked.length > 1 }) || null;
+  } catch (err) {
+    console.warn('Chat router failed, using all tools:', err.message);
+    return null;
+  }
 }
 
 /** Tai khoan OpenAI het credit / het han muc (khac 429 qua tai tam thoi). */
@@ -240,4 +303,4 @@ async function getChatGraph() {
   return chatGraph;
 }
 
-module.exports = { graph, getChatGraph, verify, isTransient, isQuotaExhausted, AGENT_POLICY, extractAmounts, collectNumbers, isSupported, textOf, setModelsForTest };
+module.exports = { graph, getChatGraph, verify, isTransient, isQuotaExhausted, AGENT_POLICY, extractAmounts, collectNumbers, isSupported, textOf, setModelsForTest, setModelFactoryForTest, setRouterForTest };
