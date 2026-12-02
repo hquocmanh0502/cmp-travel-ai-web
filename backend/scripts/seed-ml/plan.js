@@ -28,15 +28,15 @@ const FIRST = ['Emma', 'James', 'Sofia', 'Liam', 'Olivia', 'Noah', 'Mia', 'Lucas
 const LAST = ['Wilson', 'Carter', 'Rossi', 'Brown', 'Tanaka', 'Hernandez', 'Muller', 'Dubois', 'Kim', 'Sato', 'Patel',
   'Silva', 'Novak', 'Larsen', 'Costa', 'Nguyen', 'Tran', 'Le', 'Pham', 'Hoang', 'Vu', 'Dang', 'Bui', 'Do'];
 
-/** Xu huong tang tuyen tinh 1.0 -> 2.2 trong 18 thang x he so mua. */
+/** Xu huong tang tuyen tinh 1.0 -> 2.6 trong 18 thang x he so mua. */
 function monthlyWeight(date, now) {
   const start = now.getTime() - SPAN_DAYS * DAY;
   const p = Math.min(1, Math.max(0, (date.getTime() - start) / (SPAN_DAYS * DAY)));
   const m = date.getUTCMonth() + 1;
-  const season = m >= 6 && m <= 8 ? 1.4 : m <= 2 ? 1.3 : m >= 9 && m <= 11 ? 0.85 : 1.0;
-  return (1 + 1.2 * p) * season;
+  const season = m >= 6 && m <= 8 ? 1.55 : m <= 2 ? 1.25 : m >= 9 && m <= 11 ? 0.9 : 1.0;
+  return (1 + 1.6 * p) * season;
 }
-const MAX_WEIGHT = 2.2 * 1.4;
+const MAX_WEIGHT = 2.6 * 1.55;
 
 /** Ngay ngau nhien trong [from, to] theo mat do monthlyWeight (lay mau loai bo). */
 function sampleDate(rnd, from, to, now) {
@@ -103,7 +103,7 @@ const priceOf = t => t.pricing?.adult || t.estimatedCost || 1000;
 function tourPools(tours) {
   const sorted = tours.slice().sort((a, b) => priceOf(a) - priceOf(b));
   const k = Math.max(1, Math.round(sorted.length * 0.4));
-  return { cheap: sorted.slice(0, k), pricey: sorted.slice(-k), all: sorted };
+  return { cheap: sorted.slice(0, k), pricey: sorted.slice(-k), lower: sorted.slice(0, Math.max(1, Math.round(sorted.length * 0.6))), all: sorted };
 }
 
 function draftBookings(customers, tours, now, rnd) {
@@ -112,9 +112,14 @@ function draftBookings(customers, tours, now, rnd) {
   customers.forEach((c, idx) => {
     const [lo, hi] = BOOKINGS_PER[c.persona];
     const n = intBetween(rnd, lo, hi);
+    // Ngay dat rut thang theo xu huong x mua vu trong cua so cua kieu khach (khong
+    // phu thuoc createdAt -> doanh thu theo thang dung hinh dang monthlyWeight,
+    // khong bi don ve cuoi do so khach tich luy). createdAt dat lai ben duoi.
+    const start = new Date(now.getTime() - SPAN_DAYS * DAY);
     const end = c.persona === 'lapsed' ? new Date(now.getTime() - 270 * DAY) : now;
-    const from = c.createdAt;
-    const pool = c.persona === 'bargain' ? pools.cheap : c.persona === 'loyal_high' ? pools.pricey : pools.all;
+    const from = c.persona === 'new' ? c.createdAt : start;
+    const pool = c.persona === 'bargain' ? pools.cheap : c.persona === 'loyal_high' ? pools.pricey
+      : c.persona === 'one_time' || c.persona === 'new' ? pools.lower : pools.all;
     for (let i = 0; i < n; i++) {
       // Khach trung thanh: lan dat cuoi nam trong 45 ngay gan nhat
       const recent = c.persona === 'loyal_high' && i === 0;
@@ -128,9 +133,17 @@ function draftBookings(customers, tours, now, rnd) {
         tourId: tour._id,
         bookingDate,
         lead: intBetween(rnd, MIN_LEAD, MAX_LEAD),
-        adults: intBetween(rnd, 1, groupBig ? 4 : 2),
-        children: rnd() < 0.35 ? intBetween(rnd, 1, 2) : 0
+        // Doan nho la chu yeu (cap doi), de hang VIP co dang kim tu thap
+        adults: Number(weighted(rnd, groupBig ? { 1: 25, 2: 55, 3: 12, 4: 8 } : { 1: 35, 2: 55, 3: 10 })),
+        children: rnd() < 0.2 ? intBetween(rnd, 1, 2) : 0
       });
+    }
+    // Khach dang ky ngay truoc lan dat dau tien (0-20 ngay)
+    if (c.persona !== 'new') {
+      const first = Math.min(...out.filter(b => b.customerIdx === idx).map(b => b.bookingDate.getTime()));
+      const signup = new Date(first - intBetween(rnd, 0, 20) * DAY);
+      c.createdAt = signup < c.createdAt ? signup : (c.userId ? c.createdAt : signup);
+      if (c.createdAt.getTime() > first) c.createdAt = signup;
     }
   });
   return out;
