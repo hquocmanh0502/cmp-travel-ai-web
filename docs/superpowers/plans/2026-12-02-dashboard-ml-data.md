@@ -74,7 +74,7 @@ assert.ok(Object.entries(guestsByDeparture(plan)).every(([id, n]) => n <= slotsO
 
   Thêm các hàm hỗ trợ (`countBy`, `ym`, `sum30`, `guestsByDeparture`, `slotsOf`) ngay trong file test.
 
-- [ ] **Step 2: Chạy test, xác nhận thất bại.** Lệnh `node tests/chat/../seed-ml.test.js` (chạy từ `backend/`). Kết quả mong đợi: `Cannot find module '../scripts/seed-ml/plan'`.
+- [ ] **Step 2: Chạy test, xác nhận thất bại.** Lệnh `node tests/seed-ml.test.js` (chạy từ `backend/`). Kết quả mong đợi: `Cannot find module '../scripts/seed-ml/plan'`.
 
 - [ ] **Step 3: Cài đặt `random.js` và `plan.js`.**
   - Số booking của mỗi khách theo bảng kiểu hành vi trong spec.
