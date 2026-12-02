@@ -113,6 +113,46 @@ const cases = [
     assert.ok(c.slice(1).every(x => x.userId === null && /@seed\.cmptravel\.test$/.test(x.email)));
   }],
 
+  ['money: gia that, du phong, VIP luc dat tang dan, vi khop tong chi', () => {
+    const { rng } = require('../scripts/seed-ml/random');
+    const { planCustomers, planBookings } = require('../scripts/seed-ml/plan');
+    const { priceBookings, walletFor } = require('../scripts/seed-ml/money');
+    const { calculateVIPLevel } = require('../services/vipService');
+    const tours = fakeTours();
+    const toursById = new Map(tours.map(t => [String(t._id), t]));
+    const customers = planCustomers({ existingUsers: [], total: 300, now: NOW, rnd: rng(1) });
+    const priced = priceBookings(planBookings({ customers, tours, now: NOW, rnd: rng(1) }), toursById);
+
+    assert.ok(priced.every(b => b.totalAmount > 0 && Number.isInteger(b.totalAmount)), 'totalAmount');
+    assert.ok(priced.every(b => (b.rooms.deluxe || 0) * 3 + (b.rooms.family || 0) * 4 >= b.adults + b.children), 'suc chua phong');
+    assert.ok(priced.every(b => b.totalAmount <= b.tourBaseCost), 'giam VIP khong lam tang gia');
+
+    const order = { bronze: 0, silver: 1, gold: 2, platinum: 3, diamond: 4 };
+    const loyalIdx = customers.findIndex(c => c.persona === 'loyal_high');
+    const mine = priced.filter(b => b.customerIdx === loyalIdx);
+    const levels = mine.map(b => order[b.vipLevelAtBooking]);
+    assert.deepStrictEqual(levels, levels.slice().sort((a, b) => a - b), 'hang VIP luc dat phai tang dan');
+
+    const w = walletFor(mine);
+    const paid = mine.filter(b => b.paymentStatus === 'paid').reduce((s, b) => s + b.totalAmount, 0);
+    assert.strictEqual(w.totalSpent, paid, 'totalSpent chi tinh booking da tra, chua hoan');
+    assert.strictEqual(w.membershipLevel, calculateVIPLevel(w.totalSpent));
+    assert.ok(w.transactions.every(t => ['topup', 'payment', 'refund'].includes(t.type) && t.status === 'completed'));
+    assert.strictEqual(w.transactions.filter(t => t.type === 'payment').length, mine.filter(b => b.paymentStatus !== 'unpaid').length);
+    assert.strictEqual(w.transactions.filter(t => t.type === 'refund').length, mine.filter(b => b.status === 'cancelled').length);
+    const balance = w.transactions.reduce((s, t) => s + (t.type === 'payment' ? -t.amount : t.amount), 0);
+    assert.ok(balance >= 0 && balance === w.balance, `so du ${balance} / ${w.balance}`);
+    assert.ok(w.membershipLevel === 'bronze' ? w.vipSince === null : w.vipSince instanceof Date);
+  }],
+
+  ['money: khach chi co booking huy -> totalSpent 0, bronze', () => {
+    const { walletFor } = require('../scripts/seed-ml/money');
+    const w = walletFor([{ bookingDate: addDays(NOW, -50), cancelledAt: addDays(NOW, -45), totalAmount: 9000, status: 'cancelled', paymentStatus: 'refunded' }]);
+    assert.strictEqual(w.totalSpent, 0);
+    assert.strictEqual(w.membershipLevel, 'bronze');
+    assert.strictEqual(w.vipSince, null);
+  }],
+
   ['plan: cung hat giong -> cung du lieu', () => {
     const { rng } = require('../scripts/seed-ml/random');
     const { planCustomers, planBookings } = require('../scripts/seed-ml/plan');
