@@ -35,6 +35,9 @@ const cases = [
     assert(isTransient(Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' })));
     assert(isTransient(new Error('Request timed out.')));
     assert(!isTransient(new Error('Invalid tool schema')));
+    // 429 vi het credit: thu lai vo ich
+    assert(!isTransient(Object.assign(httpError(429), { code: 'credit_balance_exhausted' })));
+    assert(!isTransient(Object.assign(httpError(429), { error: { code: 'insufficient_quota' } })));
   }],
 
   ['OpenAI 503 once -> retried, customer still gets the answer', async () => {

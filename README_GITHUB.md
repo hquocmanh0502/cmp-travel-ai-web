@@ -1,15 +1,15 @@
 # 🌟 CMP Travel - AI-Powered Travel Platform
 
-A comprehensive travel booking platform with intelligent AI chatbot, built with modern web technologies and OpenAI integration.
+A travel booking platform with a trip planner (Smart Tour) that chains real tour departures into multi-city trips, and an AI agent chatbot (LangGraph) that answers with live prices and availability.
 
 ![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)
 ![Node.js](https://img.shields.io/badge/Node.js-v18+-green.svg)
-![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)
 ![React](https://img.shields.io/badge/React-18+-61dafb.svg)
 
 ## ✨ Features
 
-- 🤖 **AI Chatbot** - OpenAI-powered travel assistant with RAG (Retrieval Augmented Generation)
+- 🧭 **Smart Tour** - chains 1-3 whole tours into one trip (constrained DFS over real departures, time zones, transfer legs) and ranks them with an explainable 8-criteria score
+- 🤖 **AI Chatbot** - LangGraph agent with 8 tools over the real pricing/booking services, RAG over blogs and guides, a verifier that blocks invented amounts, and long-term preference memory
 - 🏨 **Hotel Booking** - Comprehensive hotel search and booking system
 - 🗺️ **Tour Management** - Tour packages with detailed itineraries
 - 👤 **User Management** - Registration, authentication, and profile management
@@ -21,8 +21,8 @@ A comprehensive travel booking platform with intelligent AI chatbot, built with 
 
 ```
 ├── backend/          # Node.js Express API server (Port 3000)
-├── frontend/         # Static HTML/CSS/JS website (Port 8080)
-├── rag-chatbot/      # Python Flask AI chatbot API (Port 5000)
+├── backend/chat/     # LangGraph chatbot (ingestion + retrieval graphs)
+├── frontend/         # Static HTML/CSS/JS website, served by the backend
 ├── travelie_dashboard/ # React admin dashboard (Port 5173)
 └── data/            # Sample data and knowledge base
 ```
@@ -31,7 +31,6 @@ A comprehensive travel booking platform with intelligent AI chatbot, built with 
 
 ### Prerequisites
 - Node.js 18+
-- Python 3.8+
 - MongoDB Atlas account
 - OpenAI API key
 
@@ -55,9 +54,6 @@ cd backend && npm install
 
 # Dashboard
 cd ../travelie_dashboard && npm install
-
-# Chatbot
-cd ../rag-chatbot && pip install -r requirements.txt
 ```
 
 ### 4. Start Services
@@ -66,17 +62,15 @@ cd ../rag-chatbot && pip install -r requirements.txt
 .\start_all.bat
 
 # Or start services manually:
-# Terminal 1: cd backend && npm start
-# Terminal 2: cd rag-chatbot && python chatbot_api.py  
-# Terminal 3: cd travelie_dashboard && npm run dev
-# Terminal 4: cd frontend && python -m http.server 8080
+# Terminal 1: cd backend && npm start          (API + website + chatbot + Smart Tour)
+# Terminal 2: cd travelie_dashboard && npm run dev
 ```
 
 ### 5. Access Application
-- 🌐 **Main Website:** http://localhost:8080
+- 🌐 **Main Website:** http://localhost:3000
+- 🧭 **Smart Tour:** http://localhost:3000/smart-tour.html
 - 🎛️ **Admin Dashboard:** http://localhost:5173
-- 🤖 **Chatbot API:** http://localhost:5000
-- 📡 **Backend API:** http://localhost:3000
+- 📡 **Backend API:** http://localhost:3000/api
 
 ## 📋 Environment Variables
 
@@ -97,11 +91,11 @@ OPENAI_API_KEY=sk-proj-your_openai_api_key
 
 ## 🤖 AI Chatbot Features
 
-- **Natural Language Processing** with OpenAI GPT-3.5 Turbo
-- **Knowledge Base** with 232+ documents (tours, hotels, guides)
-- **Context-Aware Responses** with conversation memory
-- **Multi-language Support** (Vietnamese/English)
-- **Real-time Chat Interface** with typing indicators
+- **Agent + tools** (LangGraph): search tours, quote prices, plan trips via Smart Tour, check seats, refund policy, guides
+- **Verifier node**: every amount in the answer must come from a tool result
+- **RAG** over blogs and travel guides (OpenAI embeddings in MongoDB, keyword fallback)
+- **Memory**: conversation checkpoints (MongoDB) + scored, decaying user preferences
+- **Reliability**: retries, timeouts, Vietnamese/English per turn
 
 ## 🛠️ Technology Stack
 
@@ -117,10 +111,8 @@ OPENAI_API_KEY=sk-proj-your_openai_api_key
 - **RESTful API** integration
 
 ### AI Chatbot
-- **Python** + Flask
-- **OpenAI GPT-3.5 Turbo** API
-- **RAG Architecture** with vector search
-- **JSON Knowledge Base** with semantic search
+- **LangGraph.js** + LangChain, OpenAI models
+- **MongoDB** for chunks, checkpoints and memory store
 
 ### Admin Dashboard
 - **React** 18 + Vite
@@ -143,10 +135,6 @@ cmp-travel-ai-web/
 │   ├── js/             # JavaScript modules
 │   ├── images/         # Static assets
 │   └── *.html          # Page templates
-├── rag-chatbot/
-│   ├── chatbot_api.py  # Flask API server
-│   ├── knowledge-base/ # Travel data
-│   └── requirements.txt
 └── travelie_dashboard/
     ├── src/            # React components
     ├── public/         # Static assets
@@ -177,9 +165,9 @@ cmp-travel-ai-web/
 - `POST /api/bookings` - Create booking
 - `POST /api/auth/login` - User authentication
 
-### Chatbot API (Port 5000)
-- `POST /api/chat` - Send message to AI chatbot
-- `GET /api/health` - Health check
+### AI
+- `POST /api/smart-tour/plan` - Plan trips (Smart Tour)
+- `POST /api/chatbot/message` - Chat with the agent (SSE)
 
 ## 🤝 Contributing
 

@@ -174,12 +174,20 @@ async function loadContext(state) {
   };
 }
 
+/** Tai khoan OpenAI het credit / het han muc (khac 429 qua tai tam thoi). */
+function isQuotaExhausted(err) {
+  const code = `${err?.code || ''} ${err?.error?.code || ''} ${err?.name || ''}`;
+  return /insufficient_quota|credit_balance_exhausted|QuotaExhausted/i.test(code);
+}
+
 /**
  * Loi TAM THOI nen thu lai: OpenAI qua tai (429), loi may chu (5xx), timeout cua
  * node / request, dut mang. Loi 4xx khac (sai key, sai tham so) thu lai vo ich.
  */
 function isTransient(err) {
   if (isNodeTimeoutError(err)) return true;
+  // 429 vi HET CREDIT / het han muc khong tu het khi thu lai -> bao loi ngay
+  if (isQuotaExhausted(err)) return false;
   const status = err?.status ?? err?.response?.status;
   if ([408, 409, 429, 500, 502, 503, 504].includes(status)) return true;
   if (typeof status === 'number') return false;
@@ -232,4 +240,4 @@ async function getChatGraph() {
   return chatGraph;
 }
 
-module.exports = { graph, getChatGraph, verify, isTransient, AGENT_POLICY, extractAmounts, collectNumbers, isSupported, textOf, setModelsForTest };
+module.exports = { graph, getChatGraph, verify, isTransient, isQuotaExhausted, AGENT_POLICY, extractAmounts, collectNumbers, isSupported, textOf, setModelsForTest };

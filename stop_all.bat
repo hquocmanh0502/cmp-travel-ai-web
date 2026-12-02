@@ -18,13 +18,6 @@ for /f "tokens=5" %%i in ('netstat -ano ^| findstr :3000') do (
 )
 
 echo.
-echo 📍 Checking Chatbot API (Port 5000)...
-for /f "tokens=5" %%i in ('netstat -ano ^| findstr :5000') do (
-    echo    Killing process %%i  
-    taskkill /PID %%i /F >nul 2>&1
-)
-
-echo.
 echo 📍 Checking Frontend (Port 8080)...
 for /f "tokens=5" %%i in ('netstat -ano ^| findstr :8080') do (
     echo    Killing process %%i

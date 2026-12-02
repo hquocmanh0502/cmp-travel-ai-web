@@ -68,12 +68,25 @@ const PACE_ORDER = ['relaxed', 'balanced', 'packed'];
 
 // ---------------------------------------------------------------- mui gio
 
+// Tao Intl.DateTimeFormat rat ton (~50µs/lan); DFS goi ham nay hang chuc nghin
+// lan moi luot tim, nen giu 1 formatter cho moi mui gio (do bang
+// scripts/eval-smart-tour.js: tim kiem ~2.9s -> vai tram ms).
+const tzFormatters = new Map();
+function tzFormatter(timeZone) {
+  let f = tzFormatters.get(timeZone);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-US', {
+      timeZone, hourCycle: 'h23',
+      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+    });
+    tzFormatters.set(timeZone, f);
+  }
+  return f;
+}
+
 /** Do lech (phut) cua mui gio IANA tai mot thoi diem UTC. */
 function tzOffsetMinutes(utcMs, timeZone) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone, hourCycle: 'h23',
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
-  }).formatToParts(new Date(utcMs));
+  const parts = tzFormatter(timeZone).formatToParts(new Date(utcMs));
   const get = (t) => Number(parts.find(p => p.type === t).value);
   const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'));
   return Math.round((asUtc - utcMs) / 60000);
@@ -453,7 +466,7 @@ function paceScore(tour, pace) {
   return gap === 0 ? 1 : gap === 1 ? 0.5 : 0;
 }
 
-function scorePlan(plan, input) {
+function scorePlan(plan, input, weights = WEIGHTS) {
   const reasons = [];
   const warnings = [];
   const daysOf = plan.stops.map(s => s.tour.durationDays);
@@ -544,10 +557,11 @@ function scorePlan(plan, input) {
   if (distance < 0.5) warnings.push(`Long hops between cities: ${Math.round(travelKm).toLocaleString('en-US')} km in total`);
 
   const breakdown = { interests, weather, duration, budget, pace, group, connections, distance };
-  const score = Object.entries(WEIGHTS).reduce((s, [k, w]) => s + w * breakdown[k], 0);
+  const score = Object.entries(weights).reduce((s, [k, w]) => s + w * breakdown[k], 0);
   return {
     ...plan,
     score: pct(score),
+    rawScore: score,
     breakdown: Object.fromEntries(Object.entries(breakdown).map(([k, v]) => [k, pct(v)])),
     reasons, warnings, travelHours: Math.round(travelHours * 10) / 10, extraNights
   };
@@ -629,9 +643,14 @@ function pickDiverse(scored, limit) {
   return out;
 }
 
-/** Ke hoach trong ngan sach luon dung truoc; vuot ngan sach chi lap cho trong. */
+/**
+ * Ke hoach trong ngan sach luon dung truoc; vuot ngan sach chi lap cho trong.
+ * Xep theo diem THUC (rawScore), khong theo diem da lam tron: truoc day 83.41 va
+ * 83.34 cung thanh 83, thu tu phu thuoc thu tu duyet DFS (phat hien boi
+ * scripts/eval-smart-tour.js khi so voi vet can).
+ */
 const byRank = (budget) => (a, b) =>
-  (a.costPerPerson > budget) - (b.costPerPerson > budget) || b.score - a.score;
+  (a.costPerPerson > budget) - (b.costPerPerson > budget) || b.rawScore - a.rawScore;
 
 /** Khi khong co ke hoach nao: noi ro rang buoc nao chan, kem ke hoach gan nhat. */
 function explainEmpty(allPriced, input, catalog) {
@@ -725,6 +744,20 @@ function explainMustInclude(input, catalog) {
 }
 
 /**
+ * Tinh gia, loc ngan sach, cham diem, xep hang va chon ket qua da dang.
+ * Tach rieng de script danh gia (scripts/eval-smart-tour.js) thay duoc trong so.
+ * Ghi input.maxTravelKm (mau so cua diem quang duong).
+ */
+function rankPlans(plans, input, weights = WEIGHTS) {
+  const priced = plans.map(p => pricePlan(p, input));
+  const affordable = priced.filter(p => p.costPerPerson <= input.budget * BUDGET_TOLERANCE);
+  input.maxTravelKm = Math.max(MIN_DISTANCE_SCALE_KM, ...affordable.map(p => p.connections.reduce((s, c) => s + (c.distanceKm || 0), 0)));
+  const scored = affordable.map(p => scorePlan(p, input, weights)).sort(byRank(input.budget));
+  const picked = pickDiverse(scored, RESULT_LIMIT).sort(byRank(input.budget));
+  return { priced, affordable, scored, picked };
+}
+
+/**
  * Diem vao chinh.
  * @returns {{ input, plans, counts, notes, tips?, closest? }}
  */
@@ -751,10 +784,7 @@ async function planTrip(rawInput) {
       closest: []
     };
   }
-  const priced = raw.map(p => pricePlan(p, input));
-  const affordable = priced.filter(p => p.costPerPerson <= input.budget * BUDGET_TOLERANCE);
-  input.maxTravelKm = Math.max(MIN_DISTANCE_SCALE_KM, ...affordable.map(p => p.connections.reduce((s, c) => s + (c.distanceKm || 0), 0)));
-  const scored = affordable.map(p => scorePlan(p, input)).sort(byRank(input.budget));
+  const { priced, affordable, scored, picked } = rankPlans(raw, input);
 
   const result = {
     input,
@@ -766,7 +796,7 @@ async function planTrip(rawInput) {
       levelA: scored.filter(p => p.stops.length === 1).length,
       levelB: scored.filter(p => p.stops.length > 1).length
     },
-    plans: pickDiverse(scored, RESULT_LIMIT).sort(byRank(input.budget)).map(presentPlan)
+    plans: picked.map(presentPlan)
   };
   if (!result.plans.length) Object.assign(result, explainEmpty(priced, input, catalog));
   return result;
@@ -821,5 +851,9 @@ module.exports = {
   planTrip,
   quoteTrip,
   // xuat de test
-  normalizeInput, planConnection, localToUtc, utcToLocal, interestCoverage, WEIGHTS
+  normalizeInput, planConnection, localToUtc, utcToLocal, interestCoverage, WEIGHTS,
+  // xuat cho scripts/eval-smart-tour.js va tests/smart-tour.test.js
+  loadCatalog, buildPlans, pricePlan, scorePlan, rankPlans, meetsMustInclude, tourBlocked, weatherScore,
+  CONSTANTS: { MAX_TOURS_PER_PLAN, MAX_WAIT_DAYS, MAX_SHORTER_DAYS, MIN_SINGLE_TOUR_DAYS, BUDGET_TOLERANCE, RESULT_LIMIT },
+  helpers: { addDays, daysBetween, calendarDay }
 };

@@ -17,19 +17,15 @@ echo                              STARTING ALL SERVICES...
 echo ===============================================================================
 echo.
 
-echo 🔥 Step 1/4: Starting Backend API + Website (Port 3000)...
+echo 🔥 Step 1/3: Starting Backend API + Website + AI Chatbot (Port 3000)...
 start "🏗️ CMP Backend" /D "%~dp0backend" cmd /k "echo ✅ Backend Starting... && npm start"
 
 echo.
 timeout /t 3 /nobreak >nul
 
-echo 🤖 Step 2/4: Starting AI Chatbot API (Port 5000)...
-start "🤖 Chatbot API" /D "%~dp0rag-chatbot" cmd /k "echo ✅ Chatbot API Starting... && python chatbot_api.py"
+rem Chatbot (LangGraph agent) chay ngay trong backend tai /api/chatbot, khong can server rieng.
 
-echo.
-timeout /t 3 /nobreak >nul
-
-echo 📊 Step 3/4: Starting React Dashboard (Port 5173)...
+echo 📊 Step 2/3: Starting React Dashboard (Port 5173)...
 start "📊 Dashboard" /D "%~dp0travelie_dashboard" cmd /k "echo ✅ Dashboard Starting... && npm run dev"
 
 echo.
@@ -38,7 +34,7 @@ timeout /t 3 /nobreak >nul
 rem Website không cần server riêng: backend (port 3000) phục vụ luôn thư mục frontend.
 rem Trước đây chạy thêm python http.server 8080, nhưng nhiều trang gọi API bằng đường
 rem dẫn tương đối (/api/...) nên ở port 8080 sẽ bị 404.
-echo 🌐 Step 4/4: Website is served by the backend at http://localhost:3000
+echo 🌐 Step 3/3: Website is served by the backend at http://localhost:3000
 
 echo.
 echo ===============================================================================
@@ -47,7 +43,7 @@ echo ===========================================================================
 echo.
 echo 📋 Service Status:
 echo    🌐  Website + API:     http://localhost:3000
-echo    🤖  Chatbot API:       http://localhost:5000
+echo    🤖  AI Chatbot:        widget on every page (http://localhost:3000)
 echo    📊  React Dashboard:   http://localhost:5173
 echo.
 echo 💡 What's Next:

@@ -156,6 +156,8 @@ Trên thẻ có cả lý do (xanh) lẫn cảnh báo (đỏ): *"Marseille in Dec
 
 **Chi tiết:** không học trọng số được vì dữ liệu booking hiện là **dữ liệu mẫu** (225/229 booking được tạo trong 1 tuần). Học từ đó chỉ là học lại chính dữ liệu giả. Bài báo Tsai & Wang cũng không công bố trọng số cụ thể. Hướng phát triển: khi có booking thật, ước lượng trọng số bằng hồi quy logistic (chọn / không chọn).
 
+**Nếu thầy hỏi "đặt theo lập luận thì có tuỳ tiện không?":** đã đo **độ nhạy**. Tăng hoặc giảm từng trọng số 20% thì kế hoạch đứng đầu giữ nguyên trung bình **94,7%** số kịch bản (thấp nhất 89,5%), top-3 trùng **93,6%**. Khi top-1 có đổi thì phương án mới cũng chỉ kém phương án cũ không quá 1 điểm. Ngược lại, nếu đổi hẳn cấu trúc (8 trọng số bằng nhau, hoặc bỏ tiêu chí sở thích) thì top-3 chỉ còn trùng 54–66%. Kết luận: trọng số **có ý nghĩa**, nhưng kết quả **không mong manh** trước sai số nhỏ khi đặt trọng số. Xem mục 2.7.
+
 ### 2.5 "Sao không xếp theo giá rẻ nhất?"
 
 **Ngắn:** khách có $9,000 thường muốn chuyến **tốt** chứ không phải rẻ nhất. Vì vậy dùng **70–100% ngân sách** được điểm tối đa, rẻ hơn thì giảm nhẹ.
@@ -165,6 +167,43 @@ Trên thẻ có cả lý do (xanh) lẫn cảnh báo (đỏ): *"Marseille in Dec
 **Ngắn:** chặn các chuyến **nhảy vùng vô lý**, ví dụ "Marseille + Porto + Osaka" trong 12 ngày.
 
 **Chi tiết:** theo công thức 17–18 của Tsai & Wang (2025): `điểm = 1 − DIS chuẩn hoá`. Mẫu số lấy **tối thiểu 5.000 km**, vì nếu chỉ có 1 chuyến ghép thì chuẩn hoá min–max sẽ biến chặng 450 km thành "xa nhất" = 0 điểm (lỗi đã phát hiện khi test và đã sửa).
+
+### 2.7 "Làm sao chứng minh thuật toán đúng và tốt hơn bộ lọc thường?"
+
+**Ngắn:** có script đánh giá định lượng chạy trên dữ liệu thật: so với **vét cạn**, so với **bộ lọc thông thường**, đo **độ nhạy trọng số** và **thời gian chạy**. Có thêm 16 test trên đồ thị nhỏ tự dựng, đáp án tính tay.
+
+📂 `backend/scripts/eval-smart-tour.js` → báo cáo `backend/reports/smart-tour-eval.md` · `backend/tests/smart-tour.test.js`
+Lệnh: `npm run eval:smart-tour` (chỉ đọc DB, khoảng 3 phút) · `npm run test:smart-tour` (không cần DB)
+
+**1. Đúng đắn: so với vét cạn** (12 kịch bản ngẫu nhiên có seed). Vét cạn liệt kê mọi hoán vị 1–3 tour × mọi tổ hợp ngày khởi hành, rồi mới kiểm tra ràng buộc.
+
+| Chỉ số | Kết quả |
+|---|---|
+| Kế hoạch DFS vi phạm ràng buộc | **0** |
+| Chuỗi tour hợp lệ DFS bỏ sót | **0** (4.004 kế hoạch trùng khớp hoàn toàn) |
+| DFS đạt đúng điểm cao nhất | **12/12** |
+| Top-6 hiển thị giống vét cạn | **12/12** |
+| Số phương án phải xét | vét cạn ~164.000, DFS ~330 (ít hơn ~600 lần) |
+
+→ Cắt nhánh **không làm mất nghiệm**: đây là tối ưu chính xác, không phải gần đúng.
+
+**2. So với bộ lọc thông thường** (50 kịch bản; baseline = 1 tour, lọc ngày/chỗ/ngân sách, sắp theo giá rẻ nhất hoặc rating). Các chỉ số **không phụ thuộc** hàm điểm của Smart Tour, tính trên top-3:
+
+| | Smart Tour | Lọc + rẻ nhất | Lọc + rating |
+|---|---|---|---|
+| Sở thích có điểm tham quan thật | **97,8%** | 85,3% | 83,1% |
+| Đáp ứng **đủ mọi** sở thích | **95,2%** | 67,3% | 64,0% |
+| Số ngày nghỉ được dùng | **82,3%** | 25,1% | 31,8% |
+
+Bộ lọc thường có kết quả ở 100% kịch bản, Smart Tour ở 90%. Lý do là luật cố ý: không đề xuất chuyến ngắn hơn số ngày khách có quá 3 ngày. Bộ lọc thì sẵn sàng đưa tour 3 ngày cho người có 14 ngày. Khi không có kết quả, Smart Tour nói rõ ràng buộc nào đang chặn.
+
+**3. Độ nhạy trọng số:** xem mục 2.4.
+
+**4. Thời gian:** trung vị **~250 ms**, p95 ~520 ms (không tính nạp DB).
+
+**Lỗi tìm ra nhờ đánh giá (đã sửa):**
+- Tìm kiếm từng mất **~3 giây** vì mỗi lần đổi múi giờ lại tạo mới bộ định dạng ngày giờ (`Intl.DateTimeFormat`), hàng chục nghìn lần mỗi lượt tìm. Đã cache theo múi giờ, kết quả giữ nguyên từng con số.
+- Xếp hạng theo điểm **đã làm tròn**: 83,41 và 83,34 cùng thành 83, nên thứ tự phụ thuộc thứ tự duyệt. Phát hiện khi top-6 của DFS lệch vét cạn ở 1/12 kịch bản. Sau khi xếp theo điểm thực, kết quả khớp 12/12.
 
 ---
 
@@ -406,6 +445,7 @@ Server **tự nhận diện** tin nhắn mới nhất có dấu tiếng Việt h
 | Lớp | Hành vi |
 |---|---|
 | `retryPolicy` (LangGraph) | Thử lại tối đa 3 lần, chờ 0.5 → 1 → 2 giây, **chỉ với lỗi tạm thời** (429, 5xx, timeout, đứt mạng). Sai key (401) báo ngay |
+| Hết credit OpenAI (429 `credit_balance_exhausted`) | **Không** thử lại (thử lại vô ích), báo lỗi lịch sự ngay |
 | `TimeoutPolicy` | Im lặng 20 giây thì huỷ và thử lại (đồng hồ đặt lại mỗi khi AI stream ra chữ); tối đa 60 giây mỗi lần |
 | Hạn chót route | 90 giây → báo lỗi lịch sự |
 | RAG | Embedding lỗi → tìm theo từ khoá |

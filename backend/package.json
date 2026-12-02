@@ -7,6 +7,9 @@
     "test:dashboard": "node tests/dashboard.test.js",
     "test:chat": "node tests/chat/page.test.js && node tests/chat/reliability.test.js && node tests/chat/memory.test.js && node tests/chat/tools.test.js",
     "test:chat:live": "node tests/chat/memory-live.test.js && node tests/chat/eval-live.test.js",
+    "test:smart-tour": "node tests/smart-tour.test.js",
+    "eval:smart-tour": "node scripts/eval-smart-tour.js",
+    "eval:chat-verify": "node scripts/eval-chat-verify.js",
     "start": "node server.js"
   },
   "keywords": [],
