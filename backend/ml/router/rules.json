@@ -1,0 +1,14 @@
+{
+  "search_tours": ["find tours", "search", "find a tour", "tim tour", "co tour", "tour nao"],
+  "tour_info": ["itinerary", "included", "includes", "lich trinh", "bao gom", "chi tiet"],
+  "departures": ["departure", "available seats", "availability", "con cho", "khoi hanh"],
+  "price": ["price", "cost", "how much", "gia", "bao nhieu", "bn"],
+  "plan_trip": ["budget", "plan a trip", "plan my", "ngan sach", "lap ke hoach"],
+  "refund": ["cancel", "refund", "huy", "hoan tien"],
+  "my_bookings": ["my booking", "my bookings", "my reservation", "don cua toi", "don dat"],
+  "travel_knowledge": ["best time", "weather", "eat", "food", "an gi", "mua nao", "thoi tiet"],
+  "hotel_guide": ["hotel", "guide", "khach san", "huong dan vien"],
+  "site_help": ["wallet", "contact", "account", "nap tien", "lien he", "tai khoan"],
+  "blog": ["blog", "article", "bai viet"],
+  "chitchat": ["hello", "hi", "thanks", "xin chao", "cam on"]
+}
