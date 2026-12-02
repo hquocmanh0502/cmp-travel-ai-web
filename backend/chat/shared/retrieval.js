@@ -28,14 +28,15 @@ const cosine = (a, b) => {
 };
 
 const shape = (c, score) => ({ source: c.source, title: c.title, text: c.text, link: c.link, score });
+const unavailable = message => Object.assign(new Error(message), { code: 'VECTOR_UNAVAILABLE' });
 
 /**
  * @param {string} query
  * @param {number} k so doan tra ve
  * @returns {Promise<Array<{source,title,text,link,score}>>}
  */
-async function searchKnowledge(query, k = 5) {
-  const emb = getEmbedder();
+async function searchKnowledge(query, k = 5, { mode = 'auto', onBackend } = {}) {
+  const emb = mode === 'keyword' ? null : getEmbedder();
   const hasVectors = emb && await ChatChunk.exists({ embedding: { $exists: true } });
 
   // OpenAI embedding loi / qua thoi gian -> roi xuong tim theo tu khoa thay vi hong cau tra loi
@@ -44,36 +45,44 @@ async function searchKnowledge(query, k = 5) {
     try {
       vector = await emb.embedQuery(query);
     } catch (err) {
+      if (mode === 'vector') throw unavailable('Không tạo được embedding (' + (err.code || err.status || err.name) + ')');
       console.warn('Embedding failed, falling back to keyword search:', err.message);
     }
   }
+  if (mode === 'vector' && !vector) throw unavailable(emb ? 'Kho chưa có embedding' : 'Thiếu OPENAI_API_KEY');
+  const result = (c, score) => mode === 'auto' ? shape(c, score) : { ...shape(c, score), refId: c.refId };
   if (vector) {
     if (atlasVectorOk !== false) {
       try {
         const rows = await ChatChunk.aggregate([
           { $vectorSearch: { index: config.vectorIndex, path: 'embedding', queryVector: vector, numCandidates: k * 20, limit: k } },
-          { $project: { source: 1, title: 1, text: 1, link: 1, score: { $meta: 'vectorSearchScore' } } }
+          { $project: { source: 1, refId: 1, title: 1, text: 1, link: 1, score: { $meta: 'vectorSearchScore' } } }
         ]);
         atlasVectorOk = true;
-        if (rows.length) return rows.map(r => shape(r, r.score));
+        if (rows.length) {
+          onBackend?.('Atlas Vector Search');
+          return rows.map(r => result(r, r.score));
+        }
       } catch (err) {
         atlasVectorOk = false; // cum chua co index / khong ho tro -> dung cosine trong Node
         console.warn('Atlas Vector Search unavailable, using in-process similarity:', err.message);
       }
     }
-    const all = await ChatChunk.find({ embedding: { $exists: true } }, { source: 1, title: 1, text: 1, link: 1, embedding: 1 }).lean();
+    const all = await ChatChunk.find({ embedding: { $exists: true } }, { source: 1, refId: 1, title: 1, text: 1, link: 1, embedding: 1 }).lean();
+    onBackend?.('cosine (Node)');
     return all
       .map(c => ({ c, s: cosine(vector, c.embedding) }))
       .sort((a, b) => b.s - a.s)
       .slice(0, k)
-      .map(({ c, s }) => shape(c, s));
+      .map(({ c, s }) => result(c, s));
   }
 
-  const rows = await ChatChunk.find({ $text: { $search: query } }, { score: { $meta: 'textScore' }, source: 1, title: 1, text: 1, link: 1 })
-    .sort({ score: { $meta: 'textScore' } })
+  const rows = await ChatChunk.find({ $text: { $search: query } }, { score: { $meta: 'textScore' }, source: 1, refId: 1, title: 1, text: 1, link: 1 })
+    .sort(mode === 'keyword' ? { score: { $meta: 'textScore' }, _id: 1 } : { score: { $meta: 'textScore' } })
     .limit(k)
     .lean();
-  return rows.map(r => shape(r, r.score));
+  onBackend?.('MongoDB $text');
+  return rows.map(r => result(r, r.score));
 }
 
 module.exports = { searchKnowledge, getEmbedder };
