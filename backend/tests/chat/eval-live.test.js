@@ -67,7 +67,9 @@ const CASES = [
     toolsAny: ['get_tour', 'search_knowledge'], expect: (a) => /Lauterbrunnen/.test(a) }
 ];
 
-(async () => {
+module.exports = { CASES, VI };
+
+if (require.main === module) (async () => {
   if (!process.env.OPENAI_API_KEY) {
     console.error('Can OPENAI_API_KEY trong backend/.env');
     process.exit(1);
