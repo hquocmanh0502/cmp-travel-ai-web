@@ -24,7 +24,7 @@ async function backup(db) {
     users: await dump('users'),
     bookings: await dump('bookings'),
     comments: await dump('comments'),
-    tours: await dump('tours', { availability: 1 })
+    tours: await dump('tours', { availability: 1, rating: 1, analytics: 1 })
   };
   return { dir, counts };
 }

@@ -158,7 +158,7 @@ const cases = [
     const { planReviews, ASPECTS } = require('../scripts/seed-ml/reviews');
     const done = Array.from({ length: 1000 }, (_, i) => ({ bookingId: `b${i}`, tourName: 'Kyoto', pois: ['Fushimi Inari', 'Gion'] }));
     const specs = planReviews(done, rng(3));
-    assert.ok(specs.length >= 660 && specs.length <= 740, `so danh gia ${specs.length}`);
+    assert.ok(specs.length >= 780 && specs.length <= 860, `so danh gia ${specs.length}`);
     const stars = countBy(specs, s => s.rating);
     [1, 2, 3].forEach(r => assert.ok(stars[r] >= 0.08 * specs.length, `sao ${r}: ${stars[r]}`));
     const vi = specs.filter(s => s.lang === 'vi').length / specs.length;
@@ -207,6 +207,20 @@ const cases = [
       assert.strictEqual(calls, 0, 'chay lai phai doc dem');
       assert.deepStrictEqual(again.map(o => o.text), out.map(o => o.text));
     } finally { fs.rmSync(cacheFile, { force: true }); }
+  }],
+
+  ['reviews: loi "Request timed out." (khong co status) duoc thu lai', async () => {
+    const { generateTexts } = require('../scripts/seed-ml/reviews');
+    const s = { bookingId: 'z1', tourName: 'Kyoto', pois: [], rating: 5, lang: 'en', length: 'short', voice: 'solo',
+      detailedRating: { guide: 5, accommodation: 5, transportation: 5, food: 5, activities: 5, valueForMoney: 5 } };
+    let calls = 0;
+    const llm = { invoke: async () => {
+      if (calls++ === 0) throw new Error('Request timed out.');
+      return { content: JSON.stringify([{ id: 'z1', text: 'Every single day was a joy and our guide made the whole group feel at home.', mentioned: ['guide'] }]) };
+    } };
+    const out = await generateTexts([s], { llm, cacheFile: null, delayMs: 1, log: () => {} });
+    assert.strictEqual(out.length, 1);
+    assert.strictEqual(calls, 2);
   }],
 
   ['reviews: validateText', () => {

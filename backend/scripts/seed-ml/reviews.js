@@ -7,8 +7,9 @@ const fs = require('fs');
 const { rng, intBetween, pick, weighted } = require('./random');
 
 const ASPECTS = ['guide', 'accommodation', 'transportation', 'food', 'activities', 'valueForMoney'];
-const REVIEW_RATE = 0.7;
-const STARS = { 5: 0.36, 4: 0.30, 3: 0.13, 2: 0.11, 1: 0.10 };
+const REVIEW_RATE = 0.82; // spec ~70%; nang len de du >= 60 cau moi muc 1-3 sao (xem ledger)
+// 1-3 sao moi muc 10% (du >= 60 cau cho mo hinh hoc y che), trung binh tour ~3,8
+const STARS = { 5: 0.40, 4: 0.28, 3: 0.10, 2: 0.10, 1: 0.12 };
 const OFF_RATE = 0.15;
 const VOICES = ['family_with_kids', 'couple', 'solo', 'senior', 'picky_backpacker', 'terse', 'compares_past_trips'];
 const LENGTHS = { short: 35, medium: 45, long: 20 };
@@ -129,14 +130,14 @@ function parseReply(content) {
 }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const TRANSIENT = e => [429, 500, 502, 503, 504].includes(e.status || e.response?.status) || /timeout|ECONNRESET|overloaded/i.test(e.message || '');
+const TRANSIENT = e => [429, 500, 502, 503, 504].includes(e.status || e.response?.status) || /time(d)? ?out|ECONNRESET|overloaded|high demand/i.test(e.message || '');
 
 /**
  * @param specs  ket qua planReviews (hoac bat ky { key|bookingId, lang, voice, detailedRating, ... })
  * @returns [{ ...spec, text, mentioned, labels }] theo thu tu specs; spec bi loai qua
  *          maxTries lan thi bo qua (khong tra cau rong).
  */
-async function generateTexts(specs, { llm, cacheFile, batch = 10, delayMs = 4500, maxTries = 6, log = console.log }) {
+async function generateTexts(specs, { llm, cacheFile, batch = 5, delayMs = 4500, maxTries = 6, maxTransient = 30, log = console.log }) {
   const cache = new Map();
   if (cacheFile && fs.existsSync(cacheFile)) {
     for (const line of fs.readFileSync(cacheFile, 'utf8').split('\n')) {
@@ -148,6 +149,7 @@ async function generateTexts(specs, { llm, cacheFile, batch = 10, delayMs = 4500
   let pending = specs.filter(s => !cache.has(keyOf(s)));
   let calls = 0;
   let rejected = 0;
+  let transient = 0; // loi tam thoi lien tiep -> cho tang dan (Gemini mien phi hay qua tai 503)
   while (pending.length) {
     const chunk = pending.slice(0, batch);
     let items;
@@ -155,11 +157,13 @@ async function generateTexts(specs, { llm, cacheFile, batch = 10, delayMs = 4500
       if (calls++) await sleep(delayMs);
       items = parseReply((await llm.invoke(buildPrompt(chunk))).content);
     } catch (e) {
-      if (!TRANSIENT(e)) throw e;
-      log(`  LLM tạm lỗi (${e.status || e.message}), thử lại...`);
-      await sleep(delayMs * 2);
+      if (!TRANSIENT(e) || ++transient > maxTransient) throw e;
+      const wait = Math.min(delayMs * 2 ** Math.min(transient, 4), 120000);
+      log(`  LLM tạm lỗi (${e.status || e.message}), chờ ${Math.round(wait / 1000)}s rồi thử lại...`);
+      await sleep(wait);
       continue;
     }
+    transient = 0;
     const byId = new Map((items || []).map(it => [String(it.id), it]));
     for (const s of chunk) {
       const it = byId.get(String(keyOf(s)));
