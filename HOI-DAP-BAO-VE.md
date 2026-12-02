@@ -481,7 +481,44 @@ Bộ 23 câu có cả các lỗi từng gặp (bỏ mất Maldives, trả lời 
 
 ### 5.13 "Chi phí một câu trả lời?"
 
-Khoảng **1–3 cent** với gpt-4o (prompt có định nghĩa công cụ và 1–3 lần gọi model). Đổi sang gpt-4o-mini (rẻ hơn khoảng 15 lần) chỉ bằng biến `CHAT_MODEL`. Tạo embedding cho toàn bộ 405 đoạn tốn vài cent và mất 8 giây.
+Khoảng **1–3 cent** với gpt-4o (prompt có định nghĩa công cụ và 1–3 lần gọi model). Đổi sang gpt-4o-mini (rẻ hơn khoảng 15 lần) chỉ bằng biến `CHAT_MODEL`. Tạo embedding cho toàn bộ 405 đoạn tốn vài cent và mất 8 giây. Bộ định tuyến ML (mục 5.14) cắt khoảng 35% prompt mỗi lần gọi.
+
+### 5.14 "Bộ định tuyến ML là gì? Đây là phần Machine Learning của đồ án"
+
+**Ngắn:** một **mô hình phân loại ý định tự huấn luyện**, chạy trong Node, mất 0,1 ms mỗi câu. Nó đọc câu hỏi, đoán 1 trong 12 nhóm (báo giá, lịch khởi hành, lên kế hoạch, hoàn tiền, hướng dẫn dùng web...). Sau đó **chỉ gửi cho GPT những công cụ của nhóm đó** thay vì cả 12, và có thể chọn model rẻ hơn cho nhóm đơn giản.
+
+```
+câu hỏi ─► mô hình nhỏ ─► { nhóm, độ tin cậy }
+             ├─ chắc chắn (≥ 0,71) và không phải câu tiếp nối ─► bộ công cụ của nhóm (+ model của nhóm)
+             └─ còn lại ─► 12 công cụ + gpt-4o, y như trước (đường lui an toàn)
+```
+
+📂 `backend/ml/router/` (dữ liệu, `train.py`, `model.json`) · `backend/chat/shared/router.js` · báo cáo `backend/reports/chat-router-eval.md`
+
+**Mô hình:** TF-IDF trên n-gram từ (1–2) và n-gram ký tự (2–5, chịu được tiếng Việt không dấu và gõ sai), cộng SVM tuyến tính có hiệu chỉnh xác suất (sigmoid). Huấn luyện bằng scikit-learn, xuất ra JSON, Node tự suy luận (không thêm thư viện). Có test bảo đảm kết quả JS khớp Python đến 10⁻⁶ trên 88 câu.
+
+**Dữ liệu và cách đánh giá (nói thật):**
+
+| Tập | Số câu | Nguồn |
+|---|---|---|
+| Huấn luyện | 720 (60 × 12 nhãn, nửa Việt nửa Anh) | **Do LLM viết** |
+| Kiểm tra 1 | 32 | **Câu hỏi thật** của người dùng trong log chat (5 câu tiếp nối không tính vào độ chính xác) |
+| Kiểm tra 2 | 56 | Câu của 2 bộ eval chatbot, viết tay độc lập |
+
+| Mô hình | Kiểm định chéo 5 fold | Tập thật | Tập viết tay |
+|---|---|---|---|
+| Luật từ khoá (baseline) | 41,9% | 48,1% | 66,1% |
+| Hồi quy logistic | 76,1% | 66,7% | 92,9% |
+| **SVM (được chọn)** | **79,4%** | **77,8%** | **94,6%** |
+
+**Đo lợi ích (chưa cần OpenAI):** với quyết định thật của router, 66–70% câu được định tuyến. Phần mô tả công cụ giảm khoảng **53%**, tức khoảng **35% prompt** mỗi lần gọi model (3.559 → khoảng 2.300 token, đếm bằng tiktoken). Bài đo đầu cuối (chất lượng, chi phí thật ở 3 chế độ) đã có script `scripts/eval-chat-router.js`, chạy khi nạp credit.
+
+**Câu hỏi bẫy có thể gặp:**
+- *"Dữ liệu huấn luyện do AI sinh thì có ý nghĩa gì?"* → Vì vậy con số chính là **tập 32 câu thật** (77,8%, gấp 1,6 lần baseline luật). Đây là cách làm phổ biến khi chưa có log (chưng cất kiến thức từ LLM). Router đã ghi nhãn của từng câu vào log, nên khi có người dùng thật có thể gán nhãn log và huấn luyện lại bằng `npm run train:router`.
+- *"Có rò dữ liệu kiểm tra vào tập huấn luyện không?"* → `check_data.py` chặn câu trùng hoặc gần trùng (Jaccard 3-gram ký tự ≥ 0,6). Codex duyệt chéo đã phát hiện 8 câu huấn luyện gần chép câu kiểm tra. Mình đã thay rồi huấn luyện lại, và **kết quả không đổi**. Cũng phải nói thật: người viết tập huấn luyện có nhìn thấy câu kiểm tra.
+- *"Phân loại sai thì sao?"* → Ba lớp an toàn. (1) Không chắc chắn hoặc câu tiếp nối ("vậy 3 người thì sao?") thì đi đường lui. (2) Câu hai ý hoặc nhãn thứ hai ≥ 25% thì gửi hợp hai bộ công cụ, hoặc đi đường lui. (3) Nếu GPT trả số tiền không nguồn, `verify` bắt viết lại với đủ 12 công cụ. Các cặp nhãn hay nhầm được gửi thêm công cụ của nhau: trên tập thật, 20/21 câu được định tuyến có đủ công cụ cần thiết.
+- *"Sao không dùng LLM để phân loại luôn?"* → Như vậy lại tốn một lần gọi API (tiền + 0,5–1 giây) chỉ để tiết kiệm token. Mô hình nhỏ chạy 0,1 ms và không tốn gì.
+- *"Đang bật chưa?"* → Công tắc `CHAT_ROUTER=off|tools|full`, **mặc định off**. Chỉ bật khi bài đo đầu cuối cho thấy chất lượng không giảm. Đây là quyết định có chủ đích để không đánh đổi chất lượng lấy chi phí khi chưa có số liệu.
 
 ---
 
@@ -508,13 +545,21 @@ Khoảng **1–3 cent** với gpt-4o (prompt có định nghĩa công cụ và 1
 
 ### 7.1 "Đồ án có dùng Machine Learning không?"
 
-**Thật thà:**
-- **Smart Tour** là tối ưu tổ hợp + chấm điểm đa tiêu chí, không phải ML. Đây là lựa chọn có chủ đích vì dữ liệu hành vi là dữ liệu mẫu.
-- **Chatbot** dùng mô hình học sâu đã huấn luyện sẵn: LLM (gpt-4o), embedding, cùng Detoxify cho kiểm duyệt bình luận (có từ trước).
-- **Hướng phát triển** (đã phân tích, dữ liệu phù hợp):
-  - Phân tích review theo khía cạnh: embedding + gom cụm, trên 257 review thật.
-  - Khai thác nhu cầu từ log chatbot.
-  - Phát hiện bất thường trong booking/thanh toán (Isolation Forest), ví dụ lợi dụng luật hoàn 100%.
+**Ngắn:** có. **Bộ định tuyến chatbot** là mô hình phân loại ý định tự huấn luyện (TF-IDF n-gram từ + ký tự, SVM tuyến tính hiệu chỉnh xác suất). Nó đứng trước GPT, quyết định gửi công cụ nào và dùng model nào. Chi tiết ở mục 5.14.
+
+| Mô hình | Kiểm định chéo (720 câu) | **32 câu hỏi thật của người dùng** | 56 câu viết tay |
+|---|---|---|---|
+| Luật từ khoá (baseline) | 42,5% | 48,1% | 66,1% |
+| Hồi quy logistic | 76,1% | 66,7% | 92,9% |
+| **SVM (được chọn)** | **79,7%** | **77,8%** | **94,6%** |
+
+(độ chính xác; tập thật không tính 5 câu tiếp nối)
+
+**Thật thà về phần còn lại:**
+- **Smart Tour** là tối ưu tổ hợp + chấm điểm đa tiêu chí, không phải ML. Đây là lựa chọn có chủ đích, vì dữ liệu hành vi là dữ liệu mẫu.
+- **Chatbot** còn dùng mô hình học sâu huấn luyện sẵn: LLM (gpt-4o), embedding, và Detoxify cho kiểm duyệt bình luận.
+- **Vì sao không gợi ý bằng lọc cộng tác ("người giống bạn cũng thích")?** Booking (225/232 tạo trong một tuần), review và sở thích người dùng đều do script sinh ra (`seed-reviews.js`...). Học từ đó chỉ học lại quy luật của script. Trường `aiAnalysis` trong review cũng là giá trị viết sẵn lúc sinh dữ liệu, không phải kết quả mô hình.
+- **Hướng phát triển** khi có dữ liệu thật: phân tích review theo khía cạnh (embedding + gom cụm), khai thác nhu cầu từ log chatbot (router đã ghi nhãn ý định của từng câu vào log), phát hiện bất thường trong booking/thanh toán (Isolation Forest).
 
 ### 7.2 "Giới hạn của hệ thống?"
 

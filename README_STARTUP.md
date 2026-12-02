@@ -36,6 +36,8 @@ npm install   # lần đầu
 npm run dev
 ```
 
+**Bộ định tuyến ML của chatbot:** đặt `CHAT_ROUTER=tools` (chỉ gửi công cụ cần thiết) hoặc `CHAT_ROUTER=full` (thêm chọn model theo nhóm) trong `backend/.env`. Mặc định `off`.
+
 ## 🌐 Địa chỉ
 - **Website:** http://localhost:3000
 - **Smart Tour:** http://localhost:3000/smart-tour.html
@@ -51,6 +53,9 @@ npm run test:chat          # chatbot: độ bền, bộ nhớ, công cụ (khôn
 npm run test:chat:live     # chatbot với OpenAI thật (tốn tiền)
 npm run eval:smart-tour    # Smart Tour: đúng đắn, baseline, độ nhạy trọng số (chỉ đọc DB)
 npm run eval:chat-verify   # chatbot: ablation node verify, gpt-4o vs gpt-4o-mini (tốn ~$3 OpenAI)
+npm run train:router       # huấn luyện lại bộ định tuyến ML (Python + scikit-learn), ghi reports/chat-router-eval.md
+python ml/router/count_tokens.py   # ước tính token tiết kiệm (không gọi OpenAI)
+node scripts/eval-chat-router.js  # đo đầu cuối off/tools/full (cần credit OpenAI)
 node scripts/verify-data-quality.js
 ```
 

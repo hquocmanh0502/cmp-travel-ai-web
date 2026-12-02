@@ -14,6 +14,6 @@ Mỗi dòng: `{"text", "label", "lang": "vi"|"en", "source": "llm"|"real"|"eval-
 - `test_handwritten.jsonl`: nhãn suy từ công cụ mà bộ eval bắt buộc gọi (`quote_price` → `price`...). Đã bỏ 7 câu trùng với tập thật.
 - `train.jsonl`: khoảng một nửa tiếng Việt (có dấu và không dấu/viết tắt), một nửa tiếng Anh; có lỗi chính tả, câu ghép, tên tour có trong DB và tên không có (Hà Nội, Bali, Dubai...).
 
-**Chống rò dữ liệu:** `python backend/ml/router/check_data.py` báo lỗi nếu câu kiểm tra nào trùng (sau khi bỏ dấu, viết thường) hoặc gần trùng (Jaccard 3-gram ký tự ≥ 0,9) với câu huấn luyện. Khi viết mẫu ban đầu đã phát hiện và thay 12 câu trùng.
+**Chống rò dữ liệu:** `python backend/ml/router/check_data.py` báo lỗi nếu câu kiểm tra nào trùng (sau khi bỏ dấu, viết thường) hoặc gần trùng (Jaccard 3-gram ký tự ≥ 0,6) với câu huấn luyện. Khi viết mẫu ban đầu đã thay 12 câu trùng. Sau đó Codex duyệt chéo tìm thêm 8 câu gần chép (ngưỡng cũ 0,9 bỏ lọt), nên đã hạ ngưỡng xuống 0,6, thay các câu đó và huấn luyện lại; kết quả trên tập kiểm tra không đổi. Danh sách nhãn mơ hồ Codex nêu nằm trong `label-audit.md`.
 
-**Giới hạn cần nói rõ:** tập huấn luyện do LLM sinh nên có thể "sạch" hơn câu thật; vì vậy kết quả trên `test_real.jsonl` mới là con số quan trọng nhất.
+**Giới hạn cần nói rõ:** tập huấn luyện do LLM sinh nên có thể "sạch" hơn câu thật, và người viết tập huấn luyện đã nhìn thấy các câu kiểm tra (chỉ chặn được câu trùng/gần trùng, không chặn được việc diễn đạt cùng ý). Vì vậy kết quả trên `test_real.jsonl` là con số quan trọng nhất, và nên được đo lại khi có log người dùng mới.

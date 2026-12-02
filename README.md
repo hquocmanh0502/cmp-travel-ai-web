@@ -88,6 +88,8 @@ Xem [mã truy xuất](backend/chat/shared/retrieval.js).
 Sở thích ít được nhắc lại sẽ giảm trọng số. Khách có thể xem hoặc xóa các mục đã nhớ qua `/api/chatbot/memory`.
 Xem [mã xử lý bộ nhớ](backend/chat/shared/memory.js).
 
+**Bộ định tuyến ML.** Một mô hình phân loại ý định tự huấn luyện (TF-IDF n-gram từ và ký tự + SVM tuyến tính, scikit-learn, xuất JSON, suy luận trong Node khoảng 0,1 ms) đoán câu hỏi thuộc 1 trong 12 nhóm và chỉ gửi cho GPT công cụ của nhóm đó. Đạt 77,8% trên 32 câu hỏi thật của người dùng (luật từ khoá: 48,1%) và giảm khoảng 35% prompt mỗi lần gọi model. Không chắc chắn, câu tiếp nối hoặc câu hai ý thì đi đường lui với đủ công cụ. Bật bằng `CHAT_ROUTER=tools|full` (mặc định `off`). Tập huấn luyện 720 câu do LLM sinh; xem [backend/ml/router/data/README.md](backend/ml/router/data/README.md) và [báo cáo](backend/reports/chat-router-eval.md).
+
 ### Booking, ví CMP và hoàn tiền
 
 - Đặt tour đơn qua `POST /api/bookings`. Với hành trình ghép, `POST /api/bookings/trip` tạo booking theo từng tour và gắn cùng một `tripId`.
@@ -133,13 +135,15 @@ Chạy các lệnh sau từ `backend/`. Tên lệnh và tệp thực thi đượ
 | Lệnh | Phạm vi và điều kiện |
 | --- | --- |
 | `npm run test:smart-tour` | Kiểm tra ghép tour, múi giờ, số ghế và ràng buộc trên dữ liệu dựng sẵn, chạy ngoại tuyến. |
-| `npm run test:chat` | Kiểm tra ngữ cảnh trang, khả năng phục hồi, bộ nhớ và công cụ. Phần kiểm thử công cụ cần kết nối MongoDB. |
+| `npm run test:chat` | Kiểm tra ngữ cảnh trang, khả năng phục hồi, bộ nhớ, công cụ và bộ định tuyến. Cần MongoDB; bộ kiểm thử bộ nhớ tạo rồi xoá bản ghi của một người dùng kiểm thử ngẫu nhiên. |
 | `npm run test:dashboard` | Kiểm tra API dashboard qua HTTP với cơ sở dữ liệu tạm `cmp_test_*`. Bộ test cần quyền ghi và xóa cơ sở dữ liệu tạm trên môi trường kiểm thử. |
 | `npm run test:chat:live` | Kiểm tra bộ nhớ và câu trả lời với OpenAI thật. Cần cấu hình môi trường kiểm thử và khóa API có hạn mức. |
 | `npm run eval:smart-tour` | Đối chiếu bộ lập kế hoạch với phép vét cạn, so sánh các phương án cơ sở và đo độ nhạy theo trọng số. |
 | `npm run eval:chat-verify` | So sánh kết quả khi bật và tắt bước kiểm tra số tiền trên mô hình thật. Các lượt gọi OpenAI phát sinh chi phí. |
+| `npm run train:router` | Kiểm tra rò dữ liệu rồi huấn luyện lại bộ định tuyến (luật, logistic, SVM; kiểm định chéo), xuất `model.json` và báo cáo. Cần Python với scikit-learn. |
+| `node scripts/eval-chat-router.js` | Đo đầu cuối chatbot ở 3 chế độ `CHAT_ROUTER` (chất lượng, token, chi phí). Gọi OpenAI thật. |
 
-Có thể xem kết quả đã lưu trong [báo cáo Smart Tour](backend/reports/smart-tour-eval.md) và [báo cáo truy xuất tài liệu song ngữ](backend/reports/rag-eval.md).
+Có thể xem kết quả đã lưu trong [báo cáo Smart Tour](backend/reports/smart-tour-eval.md) và [báo cáo truy xuất tài liệu song ngữ](backend/reports/rag-eval.md) và [báo cáo bộ định tuyến](backend/reports/chat-router-eval.md).
 Báo cáo truy xuất đo khả năng tìm đúng đoạn chứa bằng chứng cho câu hỏi tiếng Việt và tiếng Anh.
 
 ## Tài liệu tra cứu
