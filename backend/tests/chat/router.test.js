@@ -55,6 +55,27 @@ test('odd inputs', () => {
   }
 });
 
+// Codex review cuoi (I1): hai cau hoi trong mot tin nhan, khong co chu "and"
+test('two questions in one message -> fallback (I1)', () => {
+  const r = router.route('How much does the Kyoto tour cost per adult? Which hotels are available?', {hasHistory: false});
+  assert.equal(r.fallback, true);
+  // mot cau hoi co dau ? o cuoi van duoc dinh tuyen binh thuong
+  assert.equal(router.route('how do I top up my wallet?', {hasHistory: false}).fallback, false);
+});
+
+// Codex review cuoi (I2): cau tiep noi dai hon 4 tu, dung "it" / "instead" / "thay vì"
+test('follow-up markers it/instead/thay vi (I2)', () => {
+  assert.equal(router.route('How much would it cost for two adults instead', {hasHistory: true}).fallback, true);
+  assert.equal(router.route('Thay vì Paris thì đi Rome được không bạn', {hasHistory: true}).fallback, true);
+  assert.equal(router.isFollowUp('How much would it cost for two adults instead', false), false);
+});
+
+// Codex review cuoi (I3): nhan dung nhung thieu cong cu can cho luong do
+test('tool sets cover cancel-on-web and tours-by-month (I3)', () => {
+  assert.ok(config.tools.refund.includes('site_help'));
+  assert.ok(config.tools.search_tours.includes('get_departures'));
+});
+
 function withArtifact(data, fn) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-test-'));
   try {

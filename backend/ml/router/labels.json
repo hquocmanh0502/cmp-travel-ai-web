@@ -13,12 +13,13 @@
     "blog",
     "chitchat"
   ],
-  "_note": "tools: cap nhan hay nham (search_tours/plan_trip, price/search_tours, blog/site_help, tour_info/site_help) duoc gui them cong cu cua nhau - xem backend/reports/chat-router-eval.md",
+  "_note": "tools: cap nhan hay nham (search_tours/plan_trip, price/search_tours, blog/site_help, tour_info/site_help) duoc gui them cong cu cua nhau - xem backend/reports/chat-router-eval.md; refund+site_help (huy tren web), search_tours+get_departures (tim tour theo thang) - Codex review cuoi I3",
   "tools": {
     "search_tours": [
       "search_tours",
       "get_tour",
-      "plan_trip"
+      "plan_trip",
+      "get_departures"
     ],
     "tour_info": [
       "get_tour",
@@ -42,7 +43,8 @@
     ],
     "refund": [
       "refund_policy",
-      "my_bookings"
+      "my_bookings",
+      "site_help"
     ],
     "my_bookings": [
       "my_bookings"

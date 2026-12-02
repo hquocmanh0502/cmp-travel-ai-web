@@ -105,10 +105,18 @@ function classify(text) {
   return { label, confidence: probs[label], probs };
 }
 
+// Tu bao hieu cau dang tro ve luot truoc (da bo dau): "vay", "con", "no", "thay vi",
+// "cung"; tieng Anh: "it", "instead", "same", "those"... (Codex review cuoi, I2:
+// "How much would it cost for two adults instead" truoc day lot qua)
+const FOLLOW_UP_WORDS = new Set([
+  'vay', 'con', 'no', 'thay', 'cung', 'nua',
+  'adjust', 'that', 'it', 'its', 'instead', 'same', 'those', 'these', 'them', 'also', 'again', 'else'
+]);
+
 function isFollowUp(text, hasHistory) {
   if (!hasHistory) return false;
   const words = normalize(text).match(/[\p{L}\p{N}_]+/gu) || [];
-  return words.length <= 4 || words.some(w => ['vay', 'con', 'adjust', 'that', 'no'].includes(w));
+  return words.length <= 4 || words.some(w => FOLLOW_UP_WORDS.has(w));
 }
 
 function route(text, {hasHistory = false} = {}) {
@@ -121,6 +129,9 @@ function route(text, {hasHistory = false} = {}) {
   if (confidence < model.threshold) return fallback('low confidence');
   // Cau ghep co the co y thu hai ma phan bo xac suat khong the hien duoc.
   if (/(?:^|\s)(?:and|va|và)(?=\s|$)/iu.test(text)) return fallback('compound request');
+  // Hai cau hoi trong mot tin nhan ("...per adult? Which hotels...?") co the can hai
+  // nhom cong cu (Codex review cuoi, I1)
+  if ((text.match(/\?/g) || []).length > 1 || /\?\s*\S/.test(text.trim().replace(/\?+$/, '?'))) return fallback('multiple questions');
   const second = model.labels.filter(l => l !== label).sort((a, b) => result.probs[b] - result.probs[a])[0];
   const union = result.probs[second] >= model.secondThreshold;
   const tools = union ? [...new Set([...config.tools[label], ...config.tools[second]])] : [...config.tools[label]];
