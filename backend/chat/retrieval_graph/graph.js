@@ -33,7 +33,8 @@ function baseModel(name) {
     const { ChatOpenAI } = require('@langchain/openai');
     // Thu lai / timeout do retryPolicy + TimeoutPolicy cua node agent lo (1 lop duy
     // nhat, thay duoc trong graph) -> client OpenAI khong tu thu lai them
-    baseModels.set(name, new ChatOpenAI({ model: name, temperature: 0.2, streaming: true, maxRetries: 0, timeout: config.llmRunTimeoutMs }));
+    // resolveModel: ten OpenAI (labels.json) -> model cua nha cung cap dang chon (CHAT_PROVIDER)
+    baseModels.set(name, new ChatOpenAI({ model: config.resolveModel(name), temperature: 0.2, streaming: true, maxRetries: 0, timeout: config.llmRunTimeoutMs, ...config.llmOptions() }));
   }
   return baseModels.get(name);
 }

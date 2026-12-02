@@ -183,6 +183,12 @@ function writeReport(data) {
 
 async function main() {
   const args = process.argv.slice(2);
+  // So lieu bao ve phai do tren dung model se demo (OpenAI), khong do tren Gemini
+  if (config.provider !== 'openai') {
+    console.error(`Bài đo này dành cho OpenAI (gpt-4o / gpt-4o-mini). Hiện CHAT_PROVIDER=${config.provider}: chạy lại với CHAT_PROVIDER=openai.`);
+    process.exitCode = 1;
+    return;
+  }
   const opts = options(args);
   const data = { startedAt: new Date().toISOString(), args, options: opts, results: {} };
   // Router phai nap duoc model VA thuc su cat cong cu cho mot cau doi chung, neu

@@ -13,10 +13,11 @@ let embedder = null;
 let atlasVectorOk = null; // null = chua thu; false = cum khong co index -> khong thu lai
 
 function getEmbedder() {
-  if (!config.hasApiKey()) return null;
+  // Embedding chi voi OpenAI (kho vector 1536 chieu); Gemini -> tim theo tu khoa
+  if (!config.embeddingsEnabled()) return null;
   if (!embedder) {
     const { OpenAIEmbeddings } = require('@langchain/openai');
-    embedder = new OpenAIEmbeddings({ model: config.embeddingModel, timeout: 15000, maxRetries: 2 });
+    embedder = new OpenAIEmbeddings({ model: config.embeddingModel, timeout: 15000, maxRetries: 2, ...config.llmOptions() });
   }
   return embedder;
 }

@@ -20,7 +20,7 @@ const arg = (name) => { const i = process.argv.indexOf(name); return i > -1 ? pr
 
 (async () => {
   await connectDB();
-  const embed = !process.argv.includes('--no-embed') && config.hasApiKey();
+  const embed = !process.argv.includes('--no-embed') && config.embeddingsEnabled();
   if (!embed) console.log('Khong tao embedding (chua co OPENAI_API_KEY hoac --no-embed): chatbot se tim theo tu khoa.');
   const t0 = Date.now();
   const out = await graph.invoke({ tourId: arg('--tour'), embed, stats: {} });

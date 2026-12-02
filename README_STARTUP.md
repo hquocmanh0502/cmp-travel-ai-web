@@ -36,6 +36,8 @@ npm install   # lần đầu
 npm run dev
 ```
 
+**Nhà cung cấp LLM (`CHAT_PROVIDER` trong `backend/.env`):** `gemini` dùng key Google AI Studio miễn phí (`GEMINI_API_KEY`) để thử nghiệm hằng ngày (model `gemini-flash-lite-latest`, RAG tìm theo từ khoá). **Trước buổi bảo vệ đổi thành `openai`** (`OPENAI_API_KEY` có credit): demo và mọi bài đo (`eval-chat-verify`, `eval-chat-router`) phải chạy trên gpt-4o / gpt-4o-mini.
+
 **Bộ định tuyến ML của chatbot:** đặt `CHAT_ROUTER=tools` (chỉ gửi công cụ cần thiết) hoặc `CHAT_ROUTER=full` (thêm chọn model theo nhóm) trong `backend/.env`. Mặc định `off`.
 
 ## 🌐 Địa chỉ

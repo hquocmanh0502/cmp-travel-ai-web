@@ -132,7 +132,7 @@ let extractor = null;
 function getExtractor() {
   if (!extractor) {
     const { ChatOpenAI } = require('@langchain/openai');
-    extractor = new ChatOpenAI({ model: config.memoryModel, temperature: 0, timeout: 20000, maxRetries: 1 })
+    extractor = new ChatOpenAI({ model: config.memoryModel, temperature: 0, timeout: 20000, maxRetries: 1, ...config.llmOptions() })
       .withStructuredOutput(ExtractSchema, { name: 'save_preferences' });
   }
   return extractor;

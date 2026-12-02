@@ -69,7 +69,7 @@ router.post('/message', optionalAuth, limiter, async (req, res) => {
     return res.status(400).json({ error: `Message is too long (max ${config.maxMessageChars} characters)` });
   }
   if (!config.hasApiKey()) {
-    return res.status(503).json({ error: 'The assistant is not configured yet (OPENAI_API_KEY missing on the server).' });
+    return res.status(503).json({ error: `The assistant is not configured yet (API key for ${config.provider} missing on the server).` });
   }
 
   const userId = req.user?.id || null;
@@ -223,6 +223,7 @@ router.get('/status', async (req, res) => {
   res.json({
     status: config.hasApiKey() ? 'active' : 'not_configured',
     service: 'CMP Travel Assistant',
+    provider: config.provider,
     model: config.chatModel,
     knowledgeChunks: await ChatChunk.estimatedDocumentCount(),
     timestamp: new Date().toISOString()
