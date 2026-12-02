@@ -15,7 +15,8 @@
 
 | # | Việc | Lệnh / cách làm | Mong đợi |
 |---|---|---|---|
-| 1 | OpenAI key còn dùng được (nếu đã đổi key mới thì sửa `backend/.env`) | Mở `backend/.env`, xem dòng `OPENAI_API_KEY=` | Có key |
+| 1 | OpenAI key còn dùng được (nếu đã đổi key mới thì sửa `backend/.env`) | Mở `backend/.env`, xem dòng `OPENAI_API_KEY=` | Có key, tài khoản còn credit |
+| 1b | **Chatbot dùng OpenAI, không dùng Gemini** | Trong `backend/.env`: `CHAT_PROVIDER=openai` (Gemini chỉ để thử nghiệm) | `/api/chatbot/status` trả `"provider":"openai"`, `"model":"gpt-4o"` |
 | 2 | Chạy test nhanh (không tốn tiền) | `cd backend` → `npm run test:chat` | `reliability: all passed` và `memory: all passed` |
 | 3 | Khởi động server web | `cd backend` → `node .\server.js` | `Server running on port 3000` |
 | 4 | Khởi động dashboard admin | `cd travelie_dashboard` → `npm run dev` | Mở `http://localhost:5173` |
@@ -48,6 +49,7 @@
  8'  PHẦN A: Smart Tour (ghép tour, chấm điểm, giải thích, đặt cả chuyến)
 10'  PHẦN B: Chatbot (giá thật, ghép tour trong chat, đặt tour, nhớ ngữ cảnh, chống bịa, nhớ sở thích)
  3'  PHẦN C: Dashboard admin (chuyến khởi hành, hoàn tiền, review theo tour)
+ 3'  PHẦN D: Machine Learning (bộ định tuyến chatbot, chạy trực tiếp trong terminal)
  2'  Kỹ thuật & kiểm thử (số liệu test), hỏi đáp
 ```
 
@@ -236,6 +238,49 @@ Luật hoàn: **≥30 ngày 100% · 14–29 ngày 50% · <14 ngày 0%**; admin h
 - "Khách **xem và xoá** được (nút 🧠). Không lưu tên, email, số điện thoại hay thông tin thanh toán."
 
 Sau demo bấm **🧠 → Forget everything** để dọn.
+
+---
+
+## 3b. PHẦN D: Machine Learning, bộ định tuyến chatbot (3 phút)
+
+Không cần OpenAI, không cần mạng: mô hình chạy cục bộ. Mở một terminal ở thư mục `backend`.
+
+**D1. Gõ thử vài câu, cho hội đồng thấy mô hình "đọc" câu hỏi**
+
+```powershell
+node ml/router/demo.js "gia tour kyoto 2 nguoi lon bn" "how do I top up my wallet"
+```
+
+Mong đợi: câu 1 ra `price` khoảng 93%, chỉ gửi 4/12 công cụ; câu 2 ra `site_help` khoảng 91%, chỉ gửi 1/12 công cụ. Thời gian dưới 2 ms.
+
+> "Đây là phần ML của đồ án: một mô hình phân loại ý định em tự huấn luyện (TF-IDF n-gram + SVM). Nó đứng trước GPT, đoán khách đang hỏi gì, rồi chỉ gửi đúng công cụ cần thiết. Gõ không dấu, viết tắt vẫn hiểu."
+
+**D2. Cho thấy nó biết khi nào KHÔNG được tự tin (điểm rất hay)**
+
+```powershell
+node ml/router/demo.js "giá tour Kyoto 2 người và nên ăn gì ở đó"
+node ml/router/demo.js --history "vậy 3 người thì sao?"
+```
+
+Mong đợi: cả hai đều **ĐƯỜNG LUI**. Câu 1 có hai ý (giá + ẩm thực, xác suất chia đôi khoảng 40/39%), câu 2 là câu tiếp nối. Chatbot khi đó gửi đủ 12 công cụ như trước khi có router.
+
+> "Phân loại sai thì GPT thiếu công cụ. Nên em thiết kế ba lớp an toàn: không chắc chắn hoặc câu tiếp nối thì đi đường lui; câu hai ý thì gửi hợp hai bộ công cụ hoặc đi đường lui; nếu GPT vẫn trả số tiền không nguồn thì bước `verify` bắt viết lại với đủ công cụ."
+
+Có thể gõ tự do: `node ml/router/demo.js` (Enter để phân loại, bắt đầu bằng `>` để giả lập câu tiếp nối, Ctrl+C để thoát).
+
+**D3. Số liệu (mở `backend/reports/chat-router-eval.md` nếu hội đồng muốn xem)**
+
+| Mô hình | 27 câu hỏi thật được chấm (trong 32) | 56 câu viết tay |
+|---|---|---|
+| Luật từ khoá | 48,1% | 66,1% |
+| **SVM** | **77,8%** | **94,6%** |
+
+Nói rõ (đừng để hội đồng tự phát hiện):
+- Tập huấn luyện 720 câu **do LLM sinh**; con số chính là tập **câu hỏi thật**.
+- Tiết kiệm token mới là **ước tính** cho prompt hệ thống + mô tả công cụ ở lần gọi đầu (22–38%). Chi phí thật đo bằng `scripts/eval-chat-router.js` (ghi kết quả vào đây nếu đã chạy).
+- Công tắc `CHAT_ROUTER` mặc định **off**; chỉ bật khi bài đo đầu cuối cho thấy chất lượng không giảm.
+
+Chi tiết câu hỏi bẫy: `HOI-DAP-BAO-VE.md` mục 5.14 và 7.1.
 
 ---
 
