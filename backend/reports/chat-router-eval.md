@@ -89,14 +89,16 @@ Hàng là nhãn thật. Các cột là nhãn dự đoán theo thứ tự blog, c
 ## 2. Token ước tính (không gọi OpenAI)
 
 > Sinh bởi `python backend/ml/router/count_tokens.py`. Đếm bằng `tiktoken` `cl100k_base` (bộ mã GPT-4; bản tiktoken trên máy chưa có `o200k_base` của gpt-4o, nên số token tuyệt đối lệch một ít, tỉ lệ tiết kiệm gần như không đổi).
-> Quyết định định tuyến lấy từ `router.js` thật (ngưỡng + câu tiếp nối + câu ghép). Câu nhãn `context` được coi là đã có lượt trước.
-> **Chỉ tính prompt hệ thống + mô tả công cụ** của một lần gọi model. Lịch sử hội thoại và kết quả công cụ không đổi theo router nên không tính; vì vậy % tiết kiệm trên mỗi câu trả lời thật sẽ nhỏ hơn. Số thật đo ở `scripts/eval-chat-router.js` khi có credit OpenAI.
+> Quyết định định tuyến lấy từ `router.js` thật (ngưỡng, câu tiếp nối, câu ghép, nhiều câu hỏi). Tập kiểm tra không ghi vị trí lượt thật, nên báo **2 kịch bản biên**: mọi câu là lượt đầu, và mọi câu đều đã có lượt trước (bộ lọc câu tiếp nối chặt nhất). Lưu lượng thật nằm giữa hai mức này.
+> **Phạm vi:** chỉ prompt hệ thống mẫu + mô tả công cụ của **lần gọi model đầu tiên**, trung bình theo câu hỏi. Không tính lịch sử, kết quả công cụ, các lần gọi sau (có thể mở đủ công cụ sau verify, hoặc không gửi công cụ khi hết vòng), và việc đổi công cụ có thể đổi số vòng gọi. Vì vậy đây **không phải** % tiết kiệm trên tổng token hay chi phí mỗi câu trả lời; con số đó chỉ có khi chạy `scripts/eval-chat-router.js` với OpenAI.
 
 Prompt hệ thống: **1236** token. Mô tả 12 công cụ: **2323** token. Gửi đủ (như hiện tại): **3559** token mỗi lần gọi.
 
-| Tập | Số câu | Được định tuyến | Lý do đi đường lui | Token TB/lần gọi (hiện tại → có router) | Tiết kiệm phần công cụ | Tiết kiệm cả prompt | Cận trên (mọi câu được định tuyến) |
-|---|---|---|---|---|---|---|---|
-| test_real.jsonl | 32 | 21 (66%) | compound request: 2, follow-up: 2, low confidence: 7 | 3559 → 2274 | 55.3% | 36.1% | 53.3% |
-| test_handwritten.jsonl | 56 | 39 (70%) | compound request: 11, low confidence: 6 | 3559 → 2341 | 52.4% | 34.2% | 48.2% |
+| Kịch bản | Tập | Số câu | Được định tuyến | Lý do đi đường lui | Token TB/lần gọi (hiện tại → có router) | Tiết kiệm phần công cụ | Tiết kiệm cả prompt | Cận trên (mọi câu được định tuyến) |
+|---|---|---|---|---|---|---|---|---|
+| lượt đầu | test_real.jsonl | 32 | 22 (69%) | compound request: 2, low confidence: 8 | 3559 → 2220 | 57.6% | 37.6% | 52.6% |
+| lượt đầu | test_handwritten.jsonl | 56 | 39 (70%) | compound request: 11, low confidence: 6 | 3559 → 2365 | 51.4% | 33.5% | 47.5% |
+| đã có lượt trước | test_real.jsonl | 32 | 13 (41%) | compound request: 2, follow-up: 12, low confidence: 5 | 3559 → 2768 | 34.0% | 22.2% | 52.6% |
+| đã có lượt trước | test_handwritten.jsonl | 56 | 35 (62%) | compound request: 11, follow-up: 4, low confidence: 6 | 3559 → 2497 | 45.7% | 29.8% | 47.5% |
 
 Mô tả công cụ lớn nhất: `plan_trip` 516, `quote_price` 240, `get_guide_options` 220 token.
