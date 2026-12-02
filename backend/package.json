@@ -5,13 +5,15 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "test:dashboard": "node tests/dashboard.test.js",
-    "test:chat": "node tests/chat/page.test.js && node tests/chat/provider.test.js && node tests/seed-ml.test.js && node tests/chat/reliability.test.js && node tests/chat/memory.test.js && node tests/chat/tools.test.js && node tests/chat/router-graph.test.js && node tests/chat/router.test.js",
+    "test:chat": "node tests/chat/page.test.js && node tests/chat/provider.test.js && node tests/seed-ml.test.js && node tests/ml-models.test.js && node tests/chat/reliability.test.js && node tests/chat/memory.test.js && node tests/chat/tools.test.js && node tests/chat/router-graph.test.js && node tests/chat/router.test.js",
     "test:chat:live": "node tests/chat/memory-live.test.js && node tests/chat/eval-live.test.js",
     "test:smart-tour": "node tests/smart-tour.test.js",
     "eval:smart-tour": "node scripts/eval-smart-tour.js",
     "eval:chat-verify": "node scripts/eval-chat-verify.js",
     "start": "node server.js",
-    "train:router": "python ml/router/check_data.py && python ml/router/train.py"
+    "train:router": "python ml/router/check_data.py && python ml/router/train.py",
+    "train:reviews": "python ml/reviews/train.py",
+    "train:segments": "node scripts/export-segment-features.js && python ml/segments/train.py"
   },
   "keywords": [],
   "author": "",
