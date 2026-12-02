@@ -69,8 +69,13 @@ function planCustomers({ existingUsers = [], total, now, rnd }) {
   const forExisting = nonNew.slice(0, existingUsers.length);
   const rest = shuffle(rnd, [...nonNew.slice(existingUsers.length), ...news]);
 
+  let newCount = 0;
+  const recentNew = Math.round(news.length * 0.54);
   const created = persona => {
-    if (persona === 'new') return new Date(now.getTime() - intBetween(rnd, 1, 60) * DAY);
+    // Khach moi nghieng ve 30 ngay gan nhat (~54%) -> the "User growth" tren dashboard duong;
+    // tuneUserGrowth khong doi duoc kieu nay (phai dang ky trong 60 ngay, truoc lan dat)
+    // Han ngach co dinh ~54% (ty le ~1,15), khong rut ngau nhien: chi ~30 khach nen ty le ngau nhien dao dong qua lon
+    if (persona === 'new') return new Date(now.getTime() - (newCount++ < recentNew ? intBetween(rnd, 1, 29) : intBetween(rnd, 30, 59)) * DAY);
     if (persona === 'lapsed') return new Date(now.getTime() - intBetween(rnd, 450, SPAN_DAYS) * DAY);
     // Khach moi tang dan theo thoi gian (cung xu huong voi booking)
     return sampleDate(rnd, new Date(now.getTime() - SPAN_DAYS * DAY), new Date(now.getTime() - 75 * DAY), now);
@@ -173,6 +178,26 @@ function tuneGrowth(list, customers, now, rnd, movable, shiftDeparture) {
   }
 }
 
+const USER_GROWTH = [1.12, 1.25];
+/**
+ * The "User growth" tren dashboard = khach tao trong 30 ngay gan nhat / 30 ngay truoc.
+ * Chi doi createdAt SOM HON (luon con truoc lan dat dau): qua thap -> day khach o
+ * cua so truoc ve 60-90 ngay; qua cao -> day khach o cua so gan nhat sang cua so truoc.
+ */
+function tuneUserGrowth(customers, now, rnd) {
+  const age = c => (now.getTime() - c.createdAt.getTime()) / DAY;
+  for (let guard = 0; guard < 300; guard++) {
+    const recent = customers.filter(c => age(c) < 30);
+    const prev = customers.filter(c => age(c) >= 30 && age(c) < 60);
+    const g = prev.length ? recent.length / prev.length : Infinity;
+    if (g >= USER_GROWTH[0] && g <= USER_GROWTH[1]) return;
+    const pool = (g < USER_GROWTH[0] ? prev : recent).filter(c => c.persona !== 'new');
+    if (!pool.length) return;
+    const c = pick(rnd, pool);
+    c.createdAt = new Date(c.createdAt.getTime() - intBetween(rnd, 30, 45) * DAY);
+  }
+}
+
 /** Cac chuyen tuong lai con ghe, theo tour; slots tru dan trong bo nho. */
 function futureDepartures(tours, now) {
   const end = now.getTime() + HORIZON_DAYS * DAY;
@@ -271,6 +296,8 @@ function planBookings({ customers, tours, now, rnd }) {
   tuneGrowth(final, customers, now, rnd, (b, dir) => b.status === 'completed'
     && (dir < 0 || b.departureDate.getTime() + 30 * DAY < now.getTime())
     && customers[b.customerIdx].persona !== 'lapsed', true);
+
+  tuneUserGrowth(customers, now, rnd);
 
   return final.sort((x, y) => x.bookingDate - y.bookingDate).map(b => ({
     customerIdx: b.customerIdx,

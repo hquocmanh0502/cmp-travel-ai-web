@@ -101,6 +101,7 @@ async function main() {
     password: hash,
     fullName: c.name,
     phone: `09${intBetween(rnd, 10000000, 99999999)}`,
+    verified: rnd() < 0.85, // phan lon khach da xac minh email (the 'Verified users' tren dashboard)
     createdAt: c.createdAt,
     updatedAt: c.createdAt
   })));
@@ -153,14 +154,16 @@ async function main() {
     const keep = ((u.wallet && u.wallet.transactions) || []).filter(t => t.reference !== SEED_TAG);
     const realSpent = await Booking.aggregate([
       { $match: { userId: customers[i].userId, paymentStatus: 'paid', 'customerInfo.specialRequests': { $ne: SEED_TAG } } },
-      { $group: { _id: null, s: { $sum: '$totalAmount' } } }
+      { $group: { _id: null, s: { $sum: '$totalAmount' }, n: { $sum: 1 } } }
     ]);
     const totalSpent = w.totalSpent + (realSpent[0]?.s || 0);
+    const totalBookings = mine.filter(p => p.paymentStatus === 'paid').length + (realSpent[0]?.n || 0);
     await User.collection.updateOne({ _id: customers[i].userId }, {
       $set: {
         'wallet.transactions': [...keep, ...w.transactions.map(t => ({ ...t, reference: SEED_TAG }))],
         'wallet.balance': Math.max(0, (u.wallet?.balance || 0)) + w.balance,
         totalSpent,
+        totalBookings,
         membershipLevel: calculateVIPLevel(totalSpent),
         vipSince: w.vipSince
       }

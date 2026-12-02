@@ -86,6 +86,11 @@ const cases = [
     }
     assert.ok(!plan.some(b => b.departureId && ['t4', 't5'].includes(String(b.tourId)) && b.departureDate > NOW));
 
+    // Khach moi (createdAt) 30 ngay gan nhat tang so voi 30 ngay truoc (the "User growth" tren dashboard)
+    const age = c => (NOW - c.createdAt) / DAY;
+    const ur = customers.filter(c => age(c) < 30).length / customers.filter(c => age(c) >= 30 && age(c) < 60).length;
+    assert.ok(ur >= 1.05 && ur <= 1.35, `tang truong khach moi ${ur.toFixed(3)}`);
+
     const byCustomer = countBy(plan, b => b.customerIdx);
     customers.forEach((c, i) => {
       const mine = plan.filter(b => b.customerIdx === i);
@@ -100,6 +105,18 @@ const cases = [
     const shares = countBy(customers, c => c.persona);
     assert.strictEqual(shares.loyal_high, 30);
     assert.strictEqual(shares.one_time, 75);
+  }],
+
+  ['plan: khach kieu new dang ky nghieng ve 30 ngay gan nhat (dashboard: user growth duong)', () => {
+    const { rng } = require('../scripts/seed-ml/random');
+    const { planCustomers } = require('../scripts/seed-ml/plan');
+    let recent = 0, prev = 0;
+    for (const seed of [1, 2, 3, 4, 5]) {
+      for (const c of planCustomers({ existingUsers: [], total: 300, now: NOW, rnd: rng(seed) }).filter(x => x.persona === 'new')) {
+        if (NOW - c.createdAt < 30 * DAY) recent++; else prev++;
+      }
+    }
+    assert.ok(recent / prev >= 1.1, `new: ${recent} gan nhat / ${prev} truoc`);
   }],
 
   ['plan: nguoi dung cu duoc giu id va gan kieu hanh vi', () => {
