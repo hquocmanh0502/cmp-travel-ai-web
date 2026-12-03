@@ -291,31 +291,31 @@ function BookingsManagement() {
           <table className="w-full min-w-max">
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>
-                <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                <th className="px-2 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
                   Booking ID
                 </th>
-                <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                <th className="px-2 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
                   Customer
                 </th>
-                <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                <th className="px-2 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
                   Tour
                 </th>
-                <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                <th className="px-2 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
                   Departure
                 </th>
-                <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                <th className="px-2 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
                   Guests
                 </th>
-                <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                <th className="px-2 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
                   Amount
                 </th>
-                <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                <th className="px-2 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
                   Status
                 </th>
-                <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                <th className="px-2 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
                   Payment
                 </th>
-                <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                <th className="px-2 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">
                   Actions
                 </th>
               </tr>
@@ -350,18 +350,18 @@ function BookingsManagement() {
                     </tr>
                   )}
                   <tr className={`hover:bg-gray-50 ${booking.tripId ? 'border-l-4 border-l-orange-300' : ''}`}>
-                    <td className="px-3 py-3 whitespace-nowrap">
+                    <td className="px-2 py-3 whitespace-nowrap">
                       <span className="text-xs font-medium text-gray-900">
                         {booking.bookingId}
                       </span>
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="px-2 py-3">
                       <div>
                         <p className="text-xs font-medium text-gray-900 truncate max-w-[150px]">{booking.customerName}</p>
                         <p className="text-xs text-gray-500 truncate max-w-[150px]">{booking.customerEmail}</p>
                       </div>
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="px-2 py-3">
                       <div>
                         <p className="text-xs font-medium text-gray-900 truncate max-w-[180px]">{booking.tourName}</p>
                         <p className="text-xs text-gray-500 truncate max-w-[180px]">{booking.tourLocation}</p>
@@ -372,18 +372,18 @@ function BookingsManagement() {
                         )}
                       </div>
                     </td>
-                    <td className="px-3 py-3 whitespace-nowrap">
+                    <td className="px-2 py-3 whitespace-nowrap">
                       <span className="text-xs text-gray-900">
                         {formatDate(booking.departureDate)}
                       </span>
                     </td>
-                    <td className="px-3 py-3 whitespace-nowrap">
+                    <td className="px-2 py-3 whitespace-nowrap">
                       <div className="flex items-center gap-1 text-xs text-gray-900">
                         <MdPeople />
                         {booking.totalGuests}
                       </div>
                     </td>
-                    <td className="px-3 py-3 whitespace-nowrap">
+                    <td className="px-2 py-3 whitespace-nowrap">
                       <div>
                         <p className="text-xs font-semibold text-gray-900">
                           {formatCurrency(booking.totalAmount)}
@@ -395,13 +395,13 @@ function BookingsManagement() {
                         )}
                       </div>
                     </td>
-                    <td className="px-3 py-3 whitespace-nowrap">
+                    <td className="px-2 py-3 whitespace-nowrap">
                       {getStatusBadge(booking.status)}
                     </td>
-                    <td className="px-3 py-3 whitespace-nowrap">
+                    <td className="px-2 py-3 whitespace-nowrap">
                       {getPaymentBadge(booking.paymentStatus)}
                     </td>
-                    <td className="px-3 py-3 whitespace-nowrap">
+                    <td className="px-2 py-3 whitespace-nowrap">
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => handleViewDetail(booking._id)}
