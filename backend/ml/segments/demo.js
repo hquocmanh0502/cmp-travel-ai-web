@@ -20,7 +20,7 @@ const met = m.metrics || {};
 console.log(`\nPhan nhom khach: K-Means tren 5 dac trung ${m.features.join(', ')}`);
 console.log(`  ${met.nCustomers ?? '?'} khach co booking da thanh toan, chon k = ${met.k ?? m.names.length}`);
 if (met.silhouetteByK) {
-  console.log('\n  Chon k theo silhouette (cao hon = cac nhom tach bach hon):');
+  console.log('\n  Silhouette theo k (cao hon = cac nhom tach bach hon; chi chon trong k = 4..7):');
   // Thanh ve tu (min - 25% khoang) de chenh lech giua cac k nhin thay duoc
   const vals = Object.values(met.silhouetteByK);
   const hi = Math.max(...vals), lo = Math.min(...vals) - (hi - Math.min(...vals)) * 0.25;
