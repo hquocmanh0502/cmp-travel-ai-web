@@ -82,52 +82,6 @@ function Legend() {
   );
 }
 
-function TryModel() {
-  const [text, setText] = useState('');
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const run = async () => {
-    setBusy(true); setError('');
-    try {
-      const res = await mlAPI.analyzeReview(text);
-      setResult(res.data);
-    } catch (e) {
-      setError(e.message); setResult(null);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const aspects = Object.entries(result?.aspects || {});
-  return (
-    <div className="bg-white rounded-lg shadow p-5">
-      <h2 className="text-lg font-semibold text-gray-900">Try the model</h2>
-      <p className="text-sm text-gray-500 mb-3">Type a review in English or Vietnamese (with or without accents).</p>
-      <textarea value={text} onChange={e => setText(e.target.value)} maxLength={1000} rows={3}
-        placeholder="e.g. Hướng dẫn viên nhiệt tình nhưng khách sạn hơi bẩn"
-        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
-      <div className="flex items-center justify-between mt-2">
-        <span className="text-xs text-gray-400">{text.length}/1000</span>
-        <button onClick={run} disabled={busy || !text.trim()}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50">
-          {busy ? 'Analyzing…' : 'Analyze'}
-        </button>
-      </div>
-      {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
-      {result && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {aspects.length === 0 && <span className="text-sm text-gray-500">No aspect detected.</span>}
-          {aspects.map(([a, v]) => (
-            <span key={a} className={`px-3 py-1 rounded-full border text-sm ${POLARITY_STYLE[v.polarity]}`}>
-              {POLARITY_ICON[v.polarity]} {ASPECT_LABEL[a]}: {v.polarity} ({pct(v.confidence)})
-            </span>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 const ReviewInsights = () => {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -155,20 +109,18 @@ const ReviewInsights = () => {
   }
 
   const complaints = data.topComplaints.map(c => ({ ...c, label: ASPECT_LABEL[c.aspect], pctLabel: pct(c.share) }));
-  const hand = data.metrics?.model?.hand;
 
   return (
     <div className="p-6 space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Review Insights</h1>
         <p className="text-gray-500 mt-1">
-          Aspect-based sentiment of {data.totalReviews} reviews (TF-IDF + logistic regression).
-          {hand && ` Pair F1 on handwritten test set: ${pct(hand.pairF1)}.`}
+          Customer sentiment in {data.totalReviews} reviews across 6 aspects: guide, hotel, transport, food, activities and value.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-white rounded-lg shadow p-5 lg:col-span-1">
+      <div>
+        <div className="bg-white rounded-lg shadow p-5">
           <h2 className="text-lg font-semibold text-gray-900">Top complaints</h2>
           <p className="text-sm text-gray-500 mb-2">Negative mentions per aspect</p>
           <ResponsiveContainer width="100%" height={260}>
@@ -184,7 +136,6 @@ const ReviewInsights = () => {
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <div className="lg:col-span-2"><TryModel /></div>
       </div>
 
       <div className="bg-white rounded-lg shadow p-5 space-y-3">
@@ -201,7 +152,7 @@ const ReviewInsights = () => {
       <div className="bg-white rounded-lg shadow p-5">
         <h2 className="text-lg font-semibold text-gray-900">Contradicting reviews ({data.contradictingReviews ?? data.totalContradictions})</h2>
         <p className="text-sm text-gray-500 mb-3">
-          4–5★ reviews with a complaint, or 1–2★ reviews with praise (model confidence ≥ 60%); {data.totalContradictions} aspect flags. Worth reading first.
+          4–5★ reviews that complain, or 1–2★ reviews that praise. Worth reading first.
         </p>
         <div className="divide-y divide-gray-100 max-h-[480px] overflow-auto">
           {data.contradictions.map(c => (
@@ -209,7 +160,7 @@ const ReviewInsights = () => {
               <div className="w-28 shrink-0 text-sm">
                 <div className="text-yellow-600">{'★'.repeat(c.rating)}<span className="text-gray-300">{'★'.repeat(5 - c.rating)}</span></div>
                 <span className={`inline-block mt-1 px-2 py-0.5 rounded-full border text-xs ${POLARITY_STYLE[c.polarity]}`}>
-                  {POLARITY_ICON[c.polarity]} {ASPECT_LABEL[c.aspect]} {pct(c.confidence)}
+                  {POLARITY_ICON[c.polarity]} {ASPECT_LABEL[c.aspect]}
                 </span>
               </div>
               <div className="text-sm">

@@ -281,7 +281,6 @@ export const deleteTourGuide = (id) => tourGuidesAPI.delete(id);
  */
 export const mlAPI = {
   reviewInsights: () => apiCall('/ml/reviews/insights'),
-  analyzeReview: (text) => apiCall('/ml/reviews/analyze', { method: 'POST', body: JSON.stringify({ text }) }),
   segments: () => apiCall('/ml/segments'),
 };
 

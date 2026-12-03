@@ -19,8 +19,6 @@ const base = name => name.split(' (')[0];
 const meta = name => SEGMENTS[base(name)] || { en: name, color: '#666666' };
 const money = v => `$${Math.round(v).toLocaleString('en-US')}`;
 const pct = x => `${(x * 100).toFixed(1)}%`;
-// Chi so co the thieu (vd. silhouette khi luat RFM chi ra 1 nhom)
-const num = x => (Number.isFinite(x) ? x.toFixed(2) : 'n/a');
 
 function PointTooltip({ active, payload }) {
   if (!active || !payload?.length) return null;
@@ -108,8 +106,8 @@ const CustomerSegments = () => {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Customer Segments</h1>
           <p className="text-gray-500 mt-1">
-            RFM + K-Means (k = {m?.k ?? 'n/a'}, silhouette {num(m?.silhouette)} vs {num(m?.ruleSilhouette)} for rule-based RFM).
-            Segments are recomputed from the latest bookings on every load.
+            Customers are grouped into {m?.k ? `${m.k} groups` : 'groups'} by booking behaviour (how recently, how often,
+            how much they spend, how often they cancel). Segments are recomputed from the latest bookings on every load.
           </p>
         </div>
         <button onClick={exportExcel}
