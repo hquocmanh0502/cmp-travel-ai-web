@@ -39,7 +39,8 @@ connectDB();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-app.use(express.static(path.join(__dirname, '../frontend')));
+// Nen gzip + website khach hang, anh duoc trinh duyet nho 7 ngay (config/staticSite.js)
+require('./config/staticSite').mountFrontend(app);
 // Anh tai len (UPLOAD_DIR + anh co san trong repo) va dashboard quan tri o /admin (config/staticSite.js)
 require('./config/staticSite').mountStatic(app);
 

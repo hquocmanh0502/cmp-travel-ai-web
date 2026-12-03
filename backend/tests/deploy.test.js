@@ -60,6 +60,39 @@ const eq = (a, b, m) => { if (a !== b) throw new Error(`${m}: expected ${JSON.st
     eq((await fetch(`${base}/admin/assets/missing.js`)).status, 404, 'status');
   });
 
+  // Toc do: nen gzip va cho trinh duyet nho anh (app rieng, giong thu tu trong server.js)
+  const { mountFrontend } = require('../config/staticSite');
+  const app2 = express();
+  mountFrontend(app2);
+  app2.get('/api/big', (req, res) => res.json({ items: Array.from({ length: 2000 }, (_, i) => ({ i, name: 'tour ' + i })) }));
+  const server2 = app2.listen(0);
+  const base2 = `http://127.0.0.1:${server2.address().port}`;
+  await check('large API responses are gzip-compressed', async () => {
+    const r = await fetch(`${base2}/api/big`, { headers: { 'Accept-Encoding': 'gzip' } });
+    eq(r.headers.get('content-encoding'), 'gzip', 'content-encoding');
+  });
+  await check('frontend images are cached by the browser, HTML is revalidated', async () => {
+    const img = await fetch(`${base2}/images/homepage-image/header-image-1.jpg`);
+    eq(img.status, 200, 'image status');
+    if (!/max-age=(\d+)/.test(img.headers.get('cache-control') || '') || Number(RegExp.$1) < 86400) throw new Error(`image cache-control ${img.headers.get('cache-control')}`);
+    const html = await fetch(`${base2}/index.html`);
+    eq(html.headers.get('cache-control'), 'no-cache', 'html cache-control');
+  });
+  app2.get('/api/sse', (req, res) => {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.write('event: token\ndata: {"text":"xin chao"}\n\n');
+    setTimeout(() => res.end('event: done\ndata: {}\n\n'), 1500);
+  });
+  await check('chatbot SSE stream is not compressed or buffered (first token arrives before the end)', async () => {
+    const r = await fetch(`${base2}/api/sse`, { headers: { 'Accept-Encoding': 'gzip' } });
+    eq(r.headers.get('content-encoding'), null, 'content-encoding');
+    const t0 = Date.now();
+    const first = await r.body.getReader().read();
+    if (Date.now() - t0 > 1000) throw new Error('first chunk waited for the end of the stream');
+    if (!Buffer.from(first.value).toString().includes('xin chao')) throw new Error('first chunk content');
+  });
+  server2.close();
+
   server.close();
   fs.rmSync(TMP, { recursive: true, force: true });
   if (failed) { console.log(`\ndeploy: ${failed} failed`); process.exit(1); }
