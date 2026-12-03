@@ -334,68 +334,6 @@ body::before {
   box-shadow: 0 8px 25px rgba(108, 117, 125, 0.4);
 }
 
-/* Recent Activity */
-.recent-activity {
-  grid-column: 1 / -1;
-  margin-bottom: 70px;
-}
-
-.activity-list {
-  list-style: none;
-  display: grid;
-  gap: 1rem;
-}
-
-.activity-item {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 1.5rem;
-  align-items: center;
-  padding: 1.5rem;
-  background: rgba(255, 102, 0, 0.05);
-  border-radius: 15px;
-  border-left: 4px solid #ff6600;
-  transition: all 0.3s ease;
-  cursor: pointer;
-}
-
-.activity-item:hover {
-  background: rgba(255, 102, 0, 0.1);
-  transform: translateX(5px);
-  box-shadow: 0 5px 15px rgba(255, 102, 0, 0.1);
-}
-
-.activity-icon {
-  width: 50px;
-  height: 50px;
-  background: linear-gradient(135deg, #ff6600, #ff8533);
-  color: white;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.2rem;
-  box-shadow: 0 4px 12px rgba(255, 102, 0, 0.3);
-}
-
-.activity-content h5 {
-  margin: 0 0 0.5rem 0;
-  color: #333;
-  font-weight: 600;
-  font-size: 1.1rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.activity-content p {
-  margin: 0;
-  color: #666;
-  font-size: 0.95rem;
-  line-height: 1.4;
-}
-
 /* Status Badges */
 .status-badge {
   display: inline-block;
@@ -425,13 +363,6 @@ body::before {
 .status-cancelled {
   background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
   color: white;
-}
-
-.activity-time {
-  color: #999;
-  font-size: 0.85rem;
-  font-weight: 500;
-  text-align: right;
 }
 
 /* Responsive Design */
@@ -485,17 +416,7 @@ body::before {
     grid-template-columns: 1fr;
     gap: 1.5rem;
   }
-  
-  .activity-item {
-    grid-template-columns: auto 1fr;
-    gap: 1rem;
-  }
-  
-  .activity-time {
-    grid-column: 2;
-    text-align: left;
-    margin-top: 0.5rem;
-  }
+
 }
 
 @media (max-width: 480px) {

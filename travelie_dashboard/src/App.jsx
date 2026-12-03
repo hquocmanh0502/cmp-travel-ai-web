@@ -9,7 +9,6 @@ import Hotels from "./pages/Hotels/Hotels";
 import Reviews from "./pages/Reviews/Reviews";
 import BlogManagement from "./pages/Blog/BlogManagement";
 import TourGuideManagement from "./pages/TourGuides/TourGuideManagement";
-import SpamDashboard from "./pages/SpamDashboard";
 import BanManagement from "./pages/BanManagement";
 import ContactManagement from "./pages/ContactManagement";
 import Newsletter from "./pages/Newsletter/Newsletter";
@@ -77,7 +76,6 @@ export default function App() {
             {active === "reviews" && <Reviews />}
             {active === "blog" && <BlogManagement />}
             {active === "tour-guides" && <TourGuideManagement />}
-            {active === "spam-dashboard" && <SpamDashboard />}
             {active === "ban-management" && <BanManagement />}
             {active === "contact-management" && <ContactManagement />}
             {active === "newsletter" && <Newsletter />}
@@ -85,7 +83,7 @@ export default function App() {
             {active === "review-insights" && <ReviewInsights />}
             {active === "customer-segments" && <CustomerSegments />}
             {active === "settings" && <Settings />}
-            {!["dashboard", "bookings", "tours", "users", "hotels", "reviews", "blog", "tour-guides", "spam-dashboard", "ban-management", "contact-management", "newsletter", "revenue", "review-insights", "customer-segments", "settings"].includes(active) && (
+            {!["dashboard", "bookings", "tours", "users", "hotels", "reviews", "blog", "tour-guides", "ban-management", "contact-management", "newsletter", "revenue", "review-insights", "customer-segments", "settings"].includes(active) && (
               <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
                 Coming soon: {active}
               </div>

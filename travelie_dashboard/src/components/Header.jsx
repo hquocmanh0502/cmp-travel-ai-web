@@ -24,7 +24,7 @@ function Header({ title, setActive, admin }) {
           onClick={logoutAdmin}
           className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
         >
-          Đăng xuất
+          Logout
         </button>
       </div>
     </header>
