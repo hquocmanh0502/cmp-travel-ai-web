@@ -1,0 +1,45 @@
+# Render Blueprint: mot web service Node chay ca website, API va dashboard (/admin).
+# Tao tren Render: New -> Blueprint -> chon repo nay. Cac bien sync:false phai dan gia tri
+# (lay tu backend/.env) o man hinh tao Blueprint; khong ghi bi mat vao file nay.
+services:
+  - type: web
+    name: cmp-travel
+    runtime: node
+    plan: starter            # luon chay (khong ngu nhu goi free); can cho o dia ben duoi
+    region: singapore
+    branch: fix/audit-security-money
+    # --include=dev: vite nam trong devDependencies, NODE_ENV=production se bo qua neu khong co co nay
+    buildCommand: npm ci --prefix backend && npm ci --include=dev --prefix travelie_dashboard && npm run build --prefix travelie_dashboard
+    startCommand: node backend/server.js
+    healthCheckPath: /api/tours
+    disk:                    # anh tai len khong mat khi deploy lai
+      name: uploads
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CHAT_PROVIDER
+        sync: false
+      - key: PAYOS_CLIENT_ID
+        sync: false
+      - key: PAYOS_API_KEY
+        sync: false
+      - key: PAYOS_CHECKSUM_KEY
+        sync: false
+      - key: PAYOS_RETURN_URL     # https://<ten-web>.onrender.com/payment-result.html
+        sync: false
+      - key: PAYOS_CANCEL_URL     # https://<ten-web>.onrender.com/profile.html
+        sync: false

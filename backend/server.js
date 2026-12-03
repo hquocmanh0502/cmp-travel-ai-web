@@ -40,8 +40,8 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(express.static(path.join(__dirname, '../frontend')));
-// Serve uploaded files
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Anh tai len (UPLOAD_DIR + anh co san trong repo) va dashboard quan tri o /admin (config/staticSite.js)
+require('./config/staticSite').mountStatic(app);
 
 // =============================================
 // Mount API Routes
@@ -124,8 +124,11 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   // Tra ghe cua booking chua thanh toan qua han (services/bookingExpiryService)
-  require('mongoose').connection.asPromise()
-    .then(() => require('./services/bookingExpiryService').startBookingExpiry());
+  // BOOKING_EXPIRY=off: tat (vd khi chup anh / demo tren DB dung chung)
+  if (process.env.BOOKING_EXPIRY !== 'off') {
+    require('mongoose').connection.asPromise()
+      .then(() => require('./services/bookingExpiryService').startBookingExpiry());
+  }
   
   // Temporarily disabled background processing for testing
   // setTimeout(() => {

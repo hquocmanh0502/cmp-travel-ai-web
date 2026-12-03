@@ -10,11 +10,8 @@ const { requireAdmin } = require('../middleware/auth');
 // cung origin voi web -> XSS.
 const EXT_BY_TYPE = { 'image/jpeg': '.jpg', 'image/jpg': '.jpg', 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp' };
 
-// Ensure uploads directory exists
-const uploadsDir = path.join(__dirname, '../uploads');
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
+// Thu muc luu anh: UPLOAD_DIR (o dia ben vung tren Render) hoac backend/uploads (config/staticSite.js)
+const { UPLOAD_DIR: uploadsDir } = require('../config/staticSite');
 
 // Configure multer for file upload
 const storage = multer.diskStorage({
@@ -58,7 +55,7 @@ router.post('/upload-single', upload.single('image'), (req, res) => {
     
     res.json({
       success: true,
-      url: `http://localhost:3000${fileUrl}`,
+      url: fileUrl, // duong dan tuong doi: dung duoc ca local lan tren web that
       originalName: req.file.originalname,
       size: req.file.size,
       filename: req.file.filename
@@ -82,7 +79,7 @@ router.post('/upload-multiple', upload.array('images', 12), (req, res) => {
     }
 
     const uploadedFiles = req.files.map(file => ({
-      url: `http://localhost:3000/uploads/${file.filename}`,
+      url: `/uploads/${file.filename}`,
       originalName: file.originalname,
       size: file.size,
       filename: file.filename
