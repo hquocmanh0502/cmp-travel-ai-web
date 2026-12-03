@@ -14,7 +14,10 @@
     "start": "node server.js",
     "train:router": "python ml/router/check_data.py && python ml/router/train.py",
     "train:reviews": "python ml/reviews/train.py",
-    "train:segments": "node scripts/export-segment-features.js && python ml/segments/train.py"
+    "train:segments": "node scripts/export-segment-features.js && python ml/segments/train.py",
+    "demo:router": "node ml/router/demo.js",
+    "demo:reviews": "node ml/reviews/demo.js",
+    "demo:segments": "node ml/segments/demo.js"
   },
   "keywords": [],
   "author": "",
